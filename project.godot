@@ -22,7 +22,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-Events="*res://scripts/event_bus.gd"
+Events="*res://autoload/event_bus.gd"
 
 [editor]
 
