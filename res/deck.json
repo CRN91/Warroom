@@ -1,1362 +1,1364 @@
 {
   "sets": {
-	"ambient": {
-	  "label": "Ambient (recurring texture)",
-	  "startable": true,
-	  "cards": [
-		{
-		  "id": "intel_wf_001",
-		  "type": "intel",
-		  "text": "ASSET NIGHTINGALE: 'The eagle extends its wings in 5 sunrises.'",
-		  "protected": false,
-		  "effects": []
-		},
-		{
-		  "id": "intel_wf_002",
-		  "type": "intel",
-		  "text": "Intercepted radio traffic suggests a redeployment east. Source unverified.",
-		  "protected": false,
-		  "effects": []
-		},
-		{
-		  "id": "intel_recon_weakness",
-		  "type": "intel",
-		  "text": "Recon spots a gap in the enemy line. For a few days their attacks will land softer.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "add_modifier",
-			  "id": "recon_weakness",
-			  "stat": "attack",
-			  "op": "mul",
-			  "value": 0.8,
-			  "scope": "enemy",
-			  "duration_days": 3,
-			  "source": "intel_recon_weakness"
-			}
-		  ]
-		},
-		{
-		  "id": "intel_morale_report",
-		  "type": "intel",
-		  "text": "Morale report filed. Nothing actionable, but the men are holding.",
-		  "protected": false,
-		  "effects": []
-		},
-		{
-		  "id": "intel_recon_sweep",
-		  "type": "intel",
-		  "text": "(live recon report)",
-		  "dynamic_text": "recon_report",
-		  "protected": false,
-		  "weight": 2,
-		  "effects": []
-		},
-		{
-		  "id": "intel_recon_sweep_2",
-		  "type": "intel",
-		  "text": "(live recon report)",
-		  "dynamic_text": "recon_report",
-		  "protected": false,
-		  "weight": 2,
-		  "effects": []
-		},
-		{
-		  "id": "intel_economy_estimate",
-		  "type": "intel",
-		  "text": "(live economy report)",
-		  "dynamic_text": "economy_report",
-		  "protected": false,
-		  "weight": 2,
-		  "effects": []
-		},
-		{
-		  "id": "event_snowstorm",
-		  "type": "event",
-		  "text": "A heavy snowstorm rolls across the front. Ground units bog down and supply slows.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "set_weather",
-			  "name": "snow",
-			  "modifiers": [
-				{
-				  "id": "snow_freeze",
-				  "stat": "move_block",
-				  "op": "set",
-				  "value": 1,
-				  "scope": "ground",
-				  "duration_days": 2
-				},
-				{
-				  "id": "snow_income",
-				  "stat": "city_income",
-				  "op": "mul",
-				  "value": 0.6,
-				  "scope": "all",
-				  "duration_days": 2
-				}
-			  ]
-			}
-		  ],
-		  "requires": {
-			"season": "winter"
-		  }
-		},
-		{
-		  "id": "event_mud",
-		  "type": "event",
-		  "text": "Spring rain turns the roads to mud. Trucks crawl; only the rails run clean.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "add_modifier",
-			  "id": "mud",
-			  "stat": "move_block",
-			  "op": "set",
-			  "value": 1,
-			  "scope": "supplier",
-			  "duration_days": 2,
-			  "tags": [
+    "ambient": {
+      "label": "Ambient (recurring texture)",
+      "startable": true,
+      "cards": [
+        {
+          "id": "intel_wf_001",
+          "type": "intel",
+          "text": "ASSET NIGHTINGALE: 'The eagle extends its wings in 5 sunrises.'",
+          "protected": false,
+          "effects": []
+        },
+        {
+          "id": "intel_wf_002",
+          "type": "intel",
+          "text": "Intercepted radio traffic suggests a redeployment east. Source unverified.",
+          "protected": false,
+          "effects": []
+        },
+        {
+          "id": "intel_recon_weakness",
+          "type": "intel",
+          "text": "Recon spots a gap in the enemy line. For a few days their attacks will land softer.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "add_modifier",
+              "id": "recon_weakness",
+              "stat": "attack",
+              "op": "mul",
+              "value": 0.8,
+              "scope": "enemy",
+              "duration_days": 3,
+              "source": "intel_recon_weakness"
+            }
+          ]
+        },
+        {
+          "id": "intel_morale_report",
+          "type": "intel",
+          "text": "Morale report filed. Nothing actionable, but the men are holding.",
+          "protected": false,
+          "effects": []
+        },
+        {
+          "id": "intel_recon_sweep",
+          "type": "intel",
+          "text": "(live recon report)",
+          "dynamic_text": "recon_report",
+          "protected": false,
+          "weight": 2,
+          "effects": []
+        },
+        {
+          "id": "intel_recon_sweep_2",
+          "type": "intel",
+          "text": "(live recon report)",
+          "dynamic_text": "recon_report",
+          "protected": false,
+          "weight": 2,
+          "effects": []
+        },
+        {
+          "id": "intel_economy_estimate",
+          "type": "intel",
+          "text": "(live economy report)",
+          "dynamic_text": "economy_report",
+          "protected": false,
+          "weight": 2,
+          "effects": []
+        },
+        {
+          "id": "event_snowstorm",
+          "type": "event",
+          "text": "A heavy snowstorm rolls across the front. Ground units bog down and supply slows.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "set_weather",
+              "name": "snow",
+              "modifiers": [
+                {
+                  "id": "snow_freeze",
+                  "stat": "move_block",
+                  "op": "set",
+                  "value": 1,
+                  "scope": "ground",
+                  "duration_days": 2
+                },
+                {
+                  "id": "snow_income",
+                  "stat": "city_income",
+                  "op": "mul",
+                  "value": 0.6,
+                  "scope": "all",
+                  "duration_days": 2
+                }
+              ]
+            }
+          ],
+          "requires": {
+            "season": "winter"
+          }
+        },
+        {
+          "id": "event_mud",
+          "type": "event",
+          "text": "Spring rain turns the roads to mud. Trucks crawl; only the rails run clean.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "add_modifier",
+              "id": "mud",
+              "stat": "move_block",
+              "op": "set",
+              "value": 1,
+              "scope": "supplier",
+              "duration_days": 2,
+              "tags": [
                 "weather"
-			  ],
-			  "source": "event_mud"
-			}
-		  ],
-		  "requires": {
-			"season": "autumn"
-		  }
-		},
-		{
-		  "id": "event_thaw",
-		  "type": "event",
-		  "text": "The weather breaks at last. The front thaws.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "clear_skies"
-			}
-		  ],
-		  "requires": {
-			"season": "spring"
-		  }
-		},
-		{
-		  "id": "intel_bear_spotted",
-		  "type": "intel",
-		  "text": "Fifth Company reports a brown bear wandering the shell craters between the lines. The men have started leaving it rations.",
-		  "protected": false,
-		  "weight": 0.5,
-		  "effects": [
-			{
-			  "type": "inject_cards",
-			  "ids": [
-				"decision_bear"
-			  ],
-			  "position": "soon"
-			}
-		  ]
-		},
-		{
-		  "id": "event_winter_truce",
-		  "type": "event",
-		  "text": "An unspoken truce settles over the front. Carols drift across no-man's-land, and parcels from home are shared in the open.",
-		  "protected": false,
-		  "requires": {
-			"season": "winter"
-		  },
-		  "effects": [
-			{
-			  "type": "add_modifier",
-			  "id": "truce_calm",
-			  "stat": "move_block",
-			  "op": "set",
-			  "value": 1,
-			  "scope": "all",
-			  "duration_days": 1,
-			  "source": "event_winter_truce"
-			},
-			{
-			  "type": "grant_resources",
-			  "scope": "all",
-			  "amount": 25
-			}
-		  ]
-		},
-		{
-		  "id": "event_supply_drop",
-		  "type": "event",
-		  "text": "An airdrop reaches the front lines. Supplies and a short logistics boost.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "grant_resources",
-			  "scope": "player",
-			  "amount": 80
-			},
-			{
-			  "type": "add_modifier",
-			  "id": "supply_surge",
-			  "stat": "city_income",
-			  "op": "add",
-			  "value": 5,
-			  "scope": "player",
-			  "duration_days": 4,
-			  "source": "event_supply_drop"
-			}
-		  ]
-		},
-		{
-		  "id": "event_enemy_offensive",
-		  "type": "event",
-		  "text": "Enemy guns open up all along the line. Expect a hard few days.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "enemy_offensive",
-			  "days": 4
-			}
-		  ]
-		},
-		{
-		  "id": "event_rail_sabotage",
-		  "type": "event",
-		  "text": "Partisans strike the rail network in the night.",
-		  "protected": false,
-		  "requires": {
-			"rail_count": 1
-		  },
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "sabotage_rail"
-			}
-		  ]
-		},
-		{
-		  "id": "event_hard_winter",
-		  "type": "event",
-		  "text": "Winter arrives in force. The whole front grinds to a halt.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "harsh_winter",
-			  "days": 3
-			}
-		  ],
-		  "requires": {
-			"season": "winter"
-		  }
-		},
-		{
-		  "id": "decision_recon_flight",
-		  "type": "decision",
-		  "text": "The squadron has one photography aircraft fuelled and a clear sky over the enemy rear. The pilot waits on your word.",
-		  "protected": false,
-		  "weight": 1.5,
-		  "choice_a": {
-			"label": "Fly the mission",
-			"cost": 50,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "reveal_area",
-				"near": "enemy_capital",
-				"radius": 3
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Too risky in this weather",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "decision_artillery_barrage",
-		  "type": "decision",
-		  "text": "The gunners have shells stockpiled for a coordinated barrage. It would shake the enemy's whole line — and burn through supplies.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Authorize the barrage",
-			"effects": [
-			  {
-				"type": "drain_resources",
-				"scope": "combatant",
-				"amount": 25
-			  },
-			  {
-				"type": "add_modifier",
-				"id": "barrage_shock",
-				"stat": "attack",
-				"op": "mul",
-				"value": 0.75,
-				"scope": "enemy",
-				"duration_days": 3,
-				"source": "decision_artillery_barrage"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Conserve the shells",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 10
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_refugees",
-		  "type": "decision",
-		  "text": "A column of refugees arrives at your lines, asking for shelter and work in the rear.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Take them in",
-			"cost": 100,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "refugee_labor",
-				"stat": "city_income",
-				"op": "add",
-				"value": 6,
-				"scope": "player",
-				"source": "decision_refugees"
-			  },
-			  {
-				"type": "inject_cards",
-				"ids": [
-				  "intel_refugees_grateful"
-				],
-				"position": "random"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Turn them away",
-			"effects": [
-			  {
-				"type": "delayed_card",
-				"id": "event_partisan_anger",
-				"after_days": 6
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_conscription",
-		  "type": "decision",
-		  "text": "The provinces can yield one more draft class — at a lasting cost to the workforce back home.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Call up the draft (permanent -15% city income)",
-			"effects": [
-			  {
-				"type": "spawn_unit",
-				"unit": "infantry",
-				"team": 1,
-				"near": "player_capital"
-			  },
-			  {
-				"type": "add_modifier",
-				"id": "draft_economy",
-				"stat": "city_income",
-				"op": "mul",
-				"value": 0.85,
-				"scope": "player",
-				"source": "decision_conscription"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Keep them in the factories",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "player",
-				"amount": 40
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_night_raid",
-		  "type": "decision",
-		  "text": "Scouts found a gap to the enemy's rear depots. A night raid could wreck their stores, but the men will pay for it in sleep and supplies.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Launch the raid",
-			"effects": [
-			  {
-				"type": "drain_resources",
-				"scope": "enemy",
-				"amount": 40
-			  },
-			  {
-				"type": "drain_resources",
-				"scope": "player",
-				"amount": 15
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Too risky — hold the line",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "decision_field_promote",
-		  "type": "decision",
-		  "text": "Quartermaster asks whether to expand depots or hand supplies straight to the troops.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Expand depots (permanent)",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "depot_expansion",
-				"stat": "city_income",
-				"op": "add",
-				"value": 8,
-				"scope": "player",
-				"source": "depot_expansion"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Resupply the front now",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 60
-			  }
-			]
-		  }
-		}
-	  ]
-	},
-	"story_seeds": {
-	  "label": "Story Seeds (openers)",
-	  "startable": true,
-	  "cards": [
-		{
-		  "id": "decision_general_family",
-		  "type": "decision",
-		  "text": "General Harwick requests leave to attend to the funeral of a close relative.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Grant Leave",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "harwick_distracted",
-				"stat": "attack",
-				"op": "mul",
-				"value": 0.8,
-				"scope": "player",
-				"duration_days": 6,
-				"source": "harwick_leave"
-			  },
-			  {
-				"type": "inject_cards",
-				"ids": [
+              ],
+              "source": "event_mud"
+            }
+          ],
+          "requires": {
+            "season": "autumn"
+          }
+        },
+        {
+          "id": "event_thaw",
+          "type": "event",
+          "text": "The weather breaks at last. The front thaws.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "script",
+              "fn": "clear_skies"
+            }
+          ],
+          "requires": {
+            "season": "spring"
+          }
+        },
+        {
+          "id": "event_winter_truce",
+          "type": "event",
+          "text": "An unspoken truce settles over the front. Carols drift across no-man's-land, and parcels from home are shared in the open.",
+          "protected": false,
+          "requires": {
+            "season": "winter"
+          },
+          "effects": [
+            {
+              "type": "add_modifier",
+              "id": "truce_calm",
+              "stat": "move_block",
+              "op": "set",
+              "value": 1,
+              "scope": "all",
+              "duration_days": 1,
+              "source": "event_winter_truce"
+            },
+            {
+              "type": "grant_resources",
+              "scope": "all",
+              "amount": 25
+            }
+          ]
+        },
+        {
+          "id": "event_supply_drop",
+          "type": "event",
+          "text": "An airdrop reaches the front lines. Supplies and a short logistics boost.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "grant_resources",
+              "scope": "player",
+              "amount": 80
+            },
+            {
+              "type": "add_modifier",
+              "id": "supply_surge",
+              "stat": "city_income",
+              "op": "add",
+              "value": 5,
+              "scope": "player",
+              "duration_days": 4,
+              "source": "event_supply_drop"
+            }
+          ]
+        },
+        {
+          "id": "event_enemy_offensive",
+          "type": "event",
+          "text": "Enemy guns open up all along the line. Expect a hard few days.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "script",
+              "fn": "enemy_offensive",
+              "days": 4
+            }
+          ]
+        },
+        {
+          "id": "event_rail_sabotage",
+          "type": "event",
+          "text": "Partisans strike the rail network in the night.",
+          "protected": false,
+          "requires": {
+            "rail_count": 1
+          },
+          "effects": [
+            {
+              "type": "script",
+              "fn": "sabotage_rail"
+            }
+          ]
+        },
+        {
+          "id": "event_hard_winter",
+          "type": "event",
+          "text": "Winter arrives in force. The whole front grinds to a halt.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "script",
+              "fn": "harsh_winter",
+              "days": 3
+            }
+          ],
+          "requires": {
+            "season": "winter"
+          }
+        },
+        {
+          "id": "decision_recon_flight",
+          "type": "decision",
+          "text": "The squadron has one photography aircraft fuelled and a clear sky over the enemy rear. The pilot waits on your word.",
+          "protected": false,
+          "weight": 1.5,
+          "choice_a": {
+            "label": "Fly the mission",
+            "cost": 50,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "reveal_area",
+                "near": "enemy_capital",
+                "radius": 3
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Too risky in this weather",
+            "effects": []
+          }
+        },
+        {
+          "id": "decision_artillery_barrage",
+          "type": "decision",
+          "text": "The gunners have shells stockpiled for a coordinated barrage. It would shake the enemy's whole line — and burn through supplies.",
+          "protected": false,
+          "choice_a": {
+            "label": "Authorize the barrage",
+            "effects": [
+              {
+                "type": "drain_resources",
+                "scope": "combatant",
+                "amount": 25
+              },
+              {
+                "type": "add_modifier",
+                "id": "barrage_shock",
+                "stat": "attack",
+                "op": "mul",
+                "value": 0.75,
+                "scope": "enemy",
+                "duration_days": 3,
+                "source": "decision_artillery_barrage"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Conserve the shells",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "combatant",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_refugees",
+          "type": "decision",
+          "text": "A column of refugees arrives at your lines, asking for shelter and work in the rear.",
+          "protected": false,
+          "choice_a": {
+            "label": "Take them in",
+            "cost": 100,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "refugee_labor",
+                "stat": "city_income",
+                "op": "add",
+                "value": 6,
+                "scope": "player",
+                "source": "decision_refugees"
+              },
+              {
+                "type": "inject_cards",
+                "ids": [
+                  "intel_refugees_grateful"
+                ],
+                "position": "random"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Turn them away",
+            "effects": [
+              {
+                "type": "delayed_card",
+                "id": "event_partisan_anger",
+                "after_days": 6
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_conscription",
+          "type": "decision",
+          "text": "The provinces can yield one more draft class — at a lasting cost to the workforce back home.",
+          "protected": false,
+          "choice_a": {
+            "label": "Call up the draft (permanent -15% city income)",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "add_modifier",
+                "id": "draft_economy",
+                "stat": "city_income",
+                "op": "mul",
+                "value": 0.85,
+                "scope": "player",
+                "source": "decision_conscription"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Keep them in the factories",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "player",
+                "amount": 40
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_night_raid",
+          "type": "decision",
+          "text": "Scouts found a gap to the enemy's rear depots. A night raid could wreck their stores, but the men will pay for it in sleep and supplies.",
+          "protected": false,
+          "choice_a": {
+            "label": "Launch the raid",
+            "effects": [
+              {
+                "type": "drain_resources",
+                "scope": "enemy",
+                "amount": 40
+              },
+              {
+                "type": "drain_resources",
+                "scope": "player",
+                "amount": 15
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Too risky — hold the line",
+            "effects": []
+          }
+        },
+        {
+          "id": "decision_field_promote",
+          "type": "decision",
+          "text": "Quartermaster asks whether to expand depots or hand supplies straight to the troops.",
+          "protected": false,
+          "choice_a": {
+            "label": "Expand depots (permanent)",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "depot_expansion",
+                "stat": "city_income",
+                "op": "add",
+                "value": 8,
+                "scope": "player",
+                "source": "depot_expansion"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Resupply the front now",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "combatant",
+                "amount": 60
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "story_seeds": {
+      "label": "Story Seeds (openers)",
+      "startable": true,
+      "cards": [
+        {
+          "id": "decision_general_family",
+          "type": "decision",
+          "text": "General Harwick requests leave to attend to the funeral of a close relative.",
+          "protected": false,
+          "choice_a": {
+            "label": "Grant Leave",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "harwick_distracted",
+                "stat": "attack",
+                "op": "mul",
+                "value": 0.8,
+                "scope": "player",
+                "duration_days": 6,
+                "source": "harwick_leave"
+              },
+              {
+                "type": "inject_cards",
+                "ids": [
                   "intel_harwick_grateful"
-				],
-				"position": "soon"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Deny Leave",
-			"effects": [
-			  {
-				"id": "intel_unrest",
-				"after_days": 13,
-				"type": "delayed_card"
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_excavate",
-		  "type": "decision",
-		  "text": "Engineers report odd readings beneath the eastern trench. Investigate?",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Dig",
-			"effects": [
-			  {
-				"type": "inject_cards",
-				"ids": [
+                ],
+                "position": "soon"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Deny Leave",
+            "effects": [
+              {
+                "id": "intel_unrest",
+                "after_days": 13,
+                "type": "delayed_card"
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_excavate",
+          "type": "decision",
+          "text": "Engineers report odd readings beneath the eastern trench. Investigate?",
+          "protected": false,
+          "choice_a": {
+            "label": "Dig",
+            "effects": [
+              {
+                "type": "inject_cards",
+                "ids": [
                   "decision_relic_what_to_do"
-				],
-				"position": "soon"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Seal it and move on",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "player",
-				"amount": 50
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_reinforce",
-		  "type": "decision",
-		  "text": "Command offers either fresh troops now, or investment in your home economy.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Send troops",
-			"effects": [
-			  {
-				"type": "script",
-				"fn": "summon_reinforcements",
-				"count": 1,
-				"supplies": 200
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Invest at home",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "war_economy",
-				"stat": "city_income",
-				"op": "mul",
-				"value": 1.4,
-				"scope": "player",
-				"source": "war_economy"
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_elite",
-		  "type": "decision",
-		  "text": "A decorated officer volunteers to lead a special detachment.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Form a commando unit",
-			"effects": [
-			  {
-				"type": "script",
-				"fn": "elite_commando"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Spread the training",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "veteran_doctrine",
-				"stat": "attack",
-				"op": "mul",
-				"value": 1.25,
-				"scope": "combatant",
-				"source": "veteran_doctrine"
-			  },
-			  {
-				"type": "drain_resources",
-				"scope": "combatant",
-				"amount": 30
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_winter_prep",
-		  "type": "decision",
-		  "text": "Forecasters warn of a brutal cold front in a week. Stockpile now?",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Stockpile (costly)",
-			"effects": [
-			  {
-				"type": "drain_resources",
-				"scope": "player",
-				"amount": 60
-			  },
-			  {
-				"type": "delayed_effect",
-				"after_days": 7,
-				"effect": {
-				  "type": "set_state",
-				  "key": "prepared_for_winter",
-				  "value": true
-				}
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Gamble on mild weather",
-			"effects": [
-			  {
-				"type": "delayed_effect",
-				"after_days": 7,
-				"effect": {
-				  "type": "script",
-				  "fn": "harsh_winter",
-				  "days": 3
-				}
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_transform",
-		  "type": "decision",
-		  "text": "One company has fought through every engagement. Promote them to veterans?",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Promote",
-			"effects": [
-			  {
-				"type": "transform_unit",
-				"scope": "player",
-				"combatants_only": true,
-				"count": 1,
-				"rename": "Veterans",
-				"unit_type": "veteran",
-				"max_resources": 160,
-				"replenish": 60,
-				"add_tags": [
+                ],
+                "position": "soon"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Seal it and move on",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "player",
+                "amount": 50
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_reinforce",
+          "type": "decision",
+          "text": "Command offers either fresh troops now, or investment in your home economy.",
+          "protected": false,
+          "choice_a": {
+            "label": "Send troops",
+            "effects": [
+              {
+                "type": "script",
+                "fn": "summon_reinforcements",
+                "count": 1,
+                "supplies": 200
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Invest at home",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "war_economy",
+                "stat": "city_income",
+                "op": "mul",
+                "value": 1.4,
+                "scope": "player",
+                "source": "war_economy"
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_elite",
+          "type": "decision",
+          "text": "A decorated officer volunteers to lead a special detachment.",
+          "protected": false,
+          "choice_a": {
+            "label": "Form a commando unit",
+            "effects": [
+              {
+                "type": "script",
+                "fn": "elite_commando"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Spread the training",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "veteran_doctrine",
+                "stat": "attack",
+                "op": "mul",
+                "value": 1.25,
+                "scope": "combatant",
+                "source": "veteran_doctrine"
+              },
+              {
+                "type": "drain_resources",
+                "scope": "combatant",
+                "amount": 30
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_winter_prep",
+          "type": "decision",
+          "text": "Forecasters warn of a brutal cold front in a week. Stockpile now?",
+          "protected": false,
+          "choice_a": {
+            "label": "Stockpile (costly)",
+            "effects": [
+              {
+                "type": "drain_resources",
+                "scope": "player",
+                "amount": 60
+              },
+              {
+                "type": "delayed_effect",
+                "after_days": 7,
+                "effect": {
+                  "type": "set_state",
+                  "key": "prepared_for_winter",
+                  "value": true
+                }
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Gamble on mild weather",
+            "effects": [
+              {
+                "type": "delayed_effect",
+                "after_days": 7,
+                "effect": {
+                  "type": "script",
+                  "fn": "harsh_winter",
+                  "days": 3
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_transform",
+          "type": "decision",
+          "text": "One company has fought through every engagement. Promote them to veterans?",
+          "protected": false,
+          "choice_a": {
+            "label": "Promote",
+            "effects": [
+              {
+                "type": "transform_unit",
+                "scope": "player",
+                "combatants_only": true,
+                "count": 1,
+                "rename": "Veterans",
+                "unit_type": "veteran",
+                "max_resources": 160,
+                "replenish": 60,
+                "add_tags": [
                   "veteran"
-				],
-				"modifiers": [
-				  {
-					"stat": "attack",
-					"op": "mul",
-					"value": 1.4
-				  }
-				]
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Rotate them out",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 30
-			  }
-			]
-		  }
-		}
-	  ]
-	},
-	"harwick_leave": {
-	  "label": "Story: Harwick's Leave",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "intel_harwick_grateful",
-		  "type": "intel",
-		  "text": "Harwick returns rested and grateful. Morale among his staff remains high.",
-		  "protected": false,
-		  "effects": []
-		},
-		{
-		  "id": "event_mutiny",
-		  "type": "event",
-		  "text": "A mutiny forms in the front lines lead by General Harwick. A brawl ensues and some mutineers are captured, the rest escaping into the nearby woods.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "drain_resources",
-			  "scope": "combatant",
-			  "amount": 40
-			},
-			{
-			  "id": "decision_mutineers",
-			  "after_days": 35,
-			  "type": "delayed_card"
-			}
-		  ]
-		},
-		{
-		  "id": "intel_unrest",
-		  "type": "intel",
-		  "text": "Reports suggest morale is low and point to an insubordinate General stirring distrust amongst the ranks.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "ids": [
+                ],
+                "modifiers": [
+                  {
+                    "stat": "attack",
+                    "op": "mul",
+                    "value": 1.4
+                  }
+                ]
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Rotate them out",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "combatant",
+                "amount": 30
+              }
+            ]
+          }
+        },
+        {
+          "id": "intel_bear_spotted",
+          "type": "intel",
+          "text": "FROM: Sergeant Major Gwilym Bowen\nSUBJECT: Bear Sighting\nREPORT: Sir my men have been serving on the front lines for weeks, the battlefield is desolate just mud and ash. Despite this I have had multiple reports of sightings of a brown bear wandering the field. I trust these men with my life so I am sure it is out there but something this strange I decided needed to be reported.",
+          "protected": false,
+          "weight": 0.2,
+          "effects": [
+            {
+              "ids": [
+                "event_bear_raid"
+              ],
+              "position": "soon",
+              "after_days": 6,
+              "type": "inject_cards"
+            }
+          ]
+        }
+      ]
+    },
+    "harwick_leave": {
+      "label": "Story: Harwick's Leave",
+      "startable": false,
+      "cards": [
+        {
+          "id": "intel_harwick_grateful",
+          "type": "intel",
+          "text": "Harwick returns rested and grateful. Morale among his staff remains high.",
+          "protected": false,
+          "effects": []
+        },
+        {
+          "id": "event_mutiny",
+          "type": "event",
+          "text": "A mutiny forms in the front lines lead by General Harwick. A brawl ensues and some mutineers are captured, the rest escaping into the nearby woods.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "drain_resources",
+              "scope": "combatant",
+              "amount": 40
+            },
+            {
+              "id": "decision_mutineers",
+              "after_days": 35,
+              "type": "delayed_card"
+            }
+          ]
+        },
+        {
+          "id": "intel_unrest",
+          "type": "intel",
+          "text": "Reports suggest morale is low and point to an insubordinate General stirring distrust amongst the ranks.",
+          "protected": false,
+          "effects": [
+            {
+              "ids": [
                 "event_mutiny"
-			  ],
-			  "position": "soon",
-			  "type": "inject_cards"
-			}
-		  ]
-		},
-		{
-		  "id": "decision_mutineers",
-		  "type": "decision",
-		  "text": "A band of mutineers are captured whilst attempting to raid a supply depot for food.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Execute the mutineers for deserting their post.",
-			"effects": [
-			  {
-				"scope": "type:infantry",
-				"count": 1,
-				"unit_type": "dsquad",
-				"rename": "Death Squad",
-				"add_tags": [
+              ],
+              "position": "soon",
+              "type": "inject_cards"
+            }
+          ]
+        },
+        {
+          "id": "decision_mutineers",
+          "type": "decision",
+          "text": "A band of mutineers are captured whilst attempting to raid a supply depot for food.",
+          "protected": false,
+          "choice_a": {
+            "label": "Execute the mutineers for deserting their post.",
+            "effects": [
+              {
+                "scope": "type:infantry",
+                "count": 1,
+                "unit_type": "dsquad",
+                "rename": "Death Squad",
+                "add_tags": [
                   "execute"
-				],
-				"max_resources": 90,
-				"modifiers": [
-				  {
-					"stat": "attack",
-					"op": "add",
-					"value": 15,
-					"scope": "type:dsquad",
-					"source": "harwick"
-				  }
-				],
-				"type": "transform_unit"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Send the mutineers to a military tribunal.",
-			"effects": [
-			  {
-				"scope": "player",
-				"amount": 10,
-				"type": "drain_resources"
-			  }
-			]
-		  },
-		  "choice_c": {
-			"label": "Pardon the mutineers on the condition they rejoin the war effort.",
-			"effects": [
-			  {
-				"unit": "infantry",
-				"team": 1,
-				"unit_type": "mutineers",
-				"max_resources": 40,
-				"name": "Ex-Mutineers",
-				"modifiers": [
-				  {
-					"stat": "attack",
-					"op": "mul",
-					"value": 1.2,
-					"scope": "type:mutineers"
-				  }
-				],
-				"type": "spawn_unit"
-			  }
-			]
-		  }
-		}
-	  ]
-	},
-	"the_buried_thing": {
-	  "label": "Story: The Buried Thing",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "decision_relic_what_to_do",
-		  "type": "decision",
-		  "text": "The object is unlike anything your engineers recognise.",
-		  "protected": true,
-		  "choice_a": {
-			"label": "Send it to command",
-			"effects": [
-			  {
-				"type": "inject_cards",
-				"ids": [
+                ],
+                "max_resources": 90,
+                "modifiers": [
+                  {
+                    "stat": "attack",
+                    "op": "add",
+                    "value": 15,
+                    "scope": "type:dsquad",
+                    "source": "harwick"
+                  }
+                ],
+                "type": "transform_unit"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Send the mutineers to a military tribunal.",
+            "effects": [
+              {
+                "scope": "player",
+                "amount": 10,
+                "type": "drain_resources"
+              }
+            ]
+          },
+          "choice_c": {
+            "label": "Pardon the mutineers on the condition they rejoin the war effort.",
+            "effects": [
+              {
+                "unit": "infantry",
+                "team": 1,
+                "unit_type": "mutineers",
+                "max_resources": 40,
+                "name": "Ex-Mutineers",
+                "modifiers": [
+                  {
+                    "stat": "attack",
+                    "op": "mul",
+                    "value": 1.2,
+                    "scope": "type:mutineers"
+                  }
+                ],
+                "type": "spawn_unit"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "the_buried_thing": {
+      "label": "Story: The Buried Thing",
+      "startable": false,
+      "cards": [
+        {
+          "id": "decision_relic_what_to_do",
+          "type": "decision",
+          "text": "The object is unlike anything your engineers recognise.",
+          "protected": true,
+          "choice_a": {
+            "label": "Send it to command",
+            "effects": [
+              {
+                "type": "inject_cards",
+                "ids": [
                   "intel_relic_provenance"
-				],
-				"position": "soon"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Keep it quiet",
-			"effects": [
-			  {
-				"type": "delayed_card",
-				"id": "event_archaeologist_arrives",
-				"after_days": 8
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "intel_relic_provenance",
-		  "type": "intel",
-		  "text": "Command's reply is heavily redacted. One legible line: 'Do not attempt to activate it.'",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "delayed_card",
-			  "id": "decision_relic_activate",
-			  "after_days": 4,
-			  "position": "soon"
-			}
-		  ]
-		},
-		{
-		  "id": "decision_relic_activate",
-		  "type": "decision",
-		  "text": "Against orders, the engineers believe they can power the device. Give the word?",
-		  "protected": true,
-		  "choice_a": {
-			"label": "Activate it",
-			"effects": [
-			  {
-				"type": "script",
-				"fn": "relic_awakens"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Bury it again",
-			"effects": [
-			  {
-				"type": "remove_set",
-				"set": "the_buried_thing"
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "event_archaeologist_arrives",
-		  "type": "event",
-		  "text": "A civilian 'specialist' arrives unannounced, asking pointed questions about the dig.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "inject_cards",
-			  "ids": [
+                ],
+                "position": "soon"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Keep it quiet",
+            "effects": [
+              {
+                "type": "delayed_card",
+                "id": "event_archaeologist_arrives",
+                "after_days": 8
+              }
+            ]
+          }
+        },
+        {
+          "id": "intel_relic_provenance",
+          "type": "intel",
+          "text": "Command's reply is heavily redacted. One legible line: 'Do not attempt to activate it.'",
+          "protected": false,
+          "effects": [
+            {
+              "type": "delayed_card",
+              "id": "decision_relic_activate",
+              "after_days": 4,
+              "position": "soon"
+            }
+          ]
+        },
+        {
+          "id": "decision_relic_activate",
+          "type": "decision",
+          "text": "Against orders, the engineers believe they can power the device. Give the word?",
+          "protected": true,
+          "choice_a": {
+            "label": "Activate it",
+            "effects": [
+              {
+                "type": "script",
+                "fn": "relic_awakens"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Bury it again",
+            "effects": [
+              {
+                "type": "remove_set",
+                "set": "the_buried_thing"
+              }
+            ]
+          }
+        },
+        {
+          "id": "event_archaeologist_arrives",
+          "type": "event",
+          "text": "A civilian 'specialist' arrives unannounced, asking pointed questions about the dig.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "inject_cards",
+              "ids": [
                 "decision_relic_activate"
-			  ],
-			  "position": "soon"
-			}
-		  ]
-		},
-		{
-		  "id": "intel_anomaly_grows",
-		  "type": "intel",
-		  "text": "The transformed unit is changing further. The men have stopped writing home.",
-		  "protected": false,
-		  "effects": []
-		}
-	  ]
-	},
-	"armoured_corps": {
-	  "label": "Story: Armoured Corps (board-triggered)",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "decision_armoured_train",
-		  "type": "decision",
-		  "text": "Engineers can up-armour a locomotive into a fighting train. Convert one?",
-		  "protected": true,
-		  "requires": {
-			"train_exists": true
-		  },
-		  "trigger": {
-			"event": "rail_established",
-			"once": true
-		  },
-		  "choice_a": {
-			"label": "Build the armoured train",
-			"effects": [
-			  {
-				"type": "transform_unit",
-				"scope": "train",
-				"count": 1,
-				"rename": "Armoured Train",
-				"unit_type": "armoured_train",
-				"add_tags": [
+              ],
+              "position": "soon"
+            }
+          ]
+        },
+        {
+          "id": "intel_anomaly_grows",
+          "type": "intel",
+          "text": "The transformed unit is changing further. The men have stopped writing home.",
+          "protected": false,
+          "effects": []
+        }
+      ]
+    },
+    "armoured_corps": {
+      "label": "Story: Armoured Corps (board-triggered)",
+      "startable": false,
+      "cards": [
+        {
+          "id": "decision_armoured_train",
+          "type": "decision",
+          "text": "Engineers can up-armour a locomotive into a fighting train. Convert one?",
+          "protected": true,
+          "requires": {
+            "train_exists": true
+          },
+          "trigger": {
+            "event": "rail_established",
+            "once": true
+          },
+          "choice_a": {
+            "label": "Build the armoured train",
+            "effects": [
+              {
+                "type": "transform_unit",
+                "scope": "train",
+                "count": 1,
+                "rename": "Armoured Train",
+                "unit_type": "armoured_train",
+                "add_tags": [
                   "combatant"
-				],
-				"grant_attack": {
-				  "damage": 40,
-				  "range": 2
-				}
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Keep it hauling supplies",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "player",
-				"amount": 40
-			  }
-			]
-		  }
-		}
-	  ]
-	},
-	"city_stories": {
-	  "label": "City Stories (capture-triggered)",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "decision_city_loyalty",
-		  "type": "decision",
-		  "text": "The townsfolk of the captured city line the streets in silence as your troops march in. The garrison commander asks how to proceed.",
-		  "protected": false,
-		  "trigger": {
-			"event": "enemy_city_captured",
-			"by": 1,
-			"once": true,
-			"position": "soon"
-		  },
-		  "choice_a": {
-			"label": "Strip the stores for the front",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 60
-			  },
-			  {
-				"type": "delayed_card",
-				"id": "event_armed_rebels",
-				"after_days": 5
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Protect the town and its trade",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "loyal_town",
-				"stat": "city_income",
-				"op": "add",
-				"value": 5,
-				"scope": "player",
-				"source": "decision_city_loyalty"
-			  },
-			  {
-				"type": "inject_cards",
-				"ids": [
-				  "intel_town_loyal"
-				],
-				"position": "random"
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "decision_city_refuses",
-		  "type": "decision",
-		  "text": "The latest town to fall under your control refuses to provision your troops. Their mayor proposes keeping a fifth of every delivery.",
-		  "protected": false,
-		  "trigger": {
-			"event": "enemy_city_captured",
-			"by": 1,
-			"count": 2,
-			"once": true,
-			"position": "soon"
-		  },
-		  "choice_a": {
-			"label": "Make an example of the mayor",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 40
-			  },
-			  {
-				"type": "delayed_card",
-				"id": "event_armed_rebels",
-				"after_days": 4
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Accept the bargain",
-			"effects": [
-			  {
-				"type": "add_modifier",
-				"id": "mayors_fifth",
-				"stat": "city_income",
-				"op": "mul",
-				"value": 0.9,
-				"scope": "player",
-				"duration_days": 10,
-				"source": "decision_city_refuses"
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "event_rebels_enlist",
-		  "type": "event",
-		  "text": "Word of the enemy city's fall spreads fast. Local rebels arrive at your lines with stolen rifles and full carts, asking to enlist.",
-		  "protected": false,
-		  "trigger": {
-			"event": "enemy_city_captured",
-			"by": 1,
-			"count": 3,
-			"once": true,
-			"position": "soon"
-		  },
-		  "effects": [
-			{
-			  "type": "grant_resources",
-			  "scope": "combatant",
-			  "amount": 60
-			}
-		  ]
-		},
-		{
-		  "id": "event_deserters",
-		  "type": "event",
-		  "text": "A division left too long in the line has begun to bleed men. Sentries report boots in the night, walking the wrong way.",
-		  "protected": false,
-		  "trigger": {
-			"event": "unit_exhausted",
-			"once": true,
-			"position": "soon"
-		  },
-		  "effects": [
-			{
-			  "type": "drain_resources",
-			  "scope": "combatant",
-			  "amount": 20
-			}
-		  ]
-		},
-		{
-		  "id": "event_armed_rebels",
-		  "type": "event",
-		  "text": "Armed townsfolk strike back for what was taken from them — supply caches raided, a rail line cut in the night.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "drain_resources",
-			  "scope": "player",
-			  "amount": 30
-			},
-			{
-			  "type": "script",
-			  "fn": "sabotage_rail"
-			}
-		  ]
-		},
-		{
-		  "id": "intel_town_loyal",
-		  "type": "intel",
-		  "text": "The protected town has come around. Merchants there now pass on what they hear from across the river.",
-		  "protected": false,
-		  "effects": []
-		}
-	  ]
-	},
-	"bear_story": {
-	  "label": "Story: The Bear",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "decision_bear",
-		  "type": "decision",
-		  "text": "The bear has taken to following Fifth Company on the march. The quartermaster sees meat and a pelt; the men see something else.",
-		  "protected": false,
-		  "choice_a": {
-			"label": "Hunt it for the pot",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "combatant",
-				"amount": 40
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Let it stay",
-			"effects": [
-			  {
-				"type": "delayed_card",
-				"id": "event_bear_joins",
-				"after_days": 3
-			  }
-			]
-		  }
-		},
-		{
-		  "id": "event_bear_joins",
-		  "type": "event",
-		  "text": "It is official, insofar as a regimental order can make a bear official: the beast has been enlisted. Fifth Company fights harder with it at their side.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "transform_unit",
-			  "scope": "player",
-			  "combatants_only": true,
-			  "count": 1,
-			  "rename": "Bear Company",
-			  "add_tags": [
-				"bear"
-			  ],
-			  "replenish": 20,
-			  "modifiers": [
-				{
-				  "stat": "attack",
-				  "op": "mul",
-				  "value": 1.2
-				}
-			  ]
-			}
-		  ]
-		}
-	  ]
-	},
-	"coalition": {
-	  "label": "The Coalition (run timer)",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "intel_coalition_rumours",
-		  "type": "intel",
-		  "text": "Foreign attachés have gone quiet. Our embassies report a coalition forming behind the enemy — money, rifles, promises. Their fleet could sail within the year.",
-		  "protected": false,
-		  "trigger": {
-			"event": "day",
-			"day": 16,
-			"position": "soon"
-		  },
-		  "effects": []
-		},
-		{
-		  "id": "intel_coalition_drills",
-		  "type": "intel",
-		  "text": "The coalition is real. Recruitment surges across three borders, and their armies drill together. Agents speak of a land dreadnought — an armoured monster the size of a church.",
-		  "protected": false,
-		  "trigger": {
-			"event": "day",
-			"day": 30,
-			"position": "soon"
-		  },
-		  "effects": []
-		},
-		{
-		  "id": "intel_coalition_convoy",
-		  "type": "intel",
-		  "text": "Coalition convoys are at sea. Best estimate puts their landing within eight weeks. Win this war before they do — or be ready to destroy what comes ashore.",
-		  "protected": false,
-		  "trigger": {
-			"event": "day",
-			"day": 44,
-			"position": "soon"
-		  },
-		  "effects": []
-		},
-		{
-		  "id": "event_coalition_arrives",
-		  "type": "event",
-		  "text": "Orange colours fly over the enemy's port roads. The coalition expedition has landed — and something vast moves at its centre. Destroy the expedition, or take the capital.",
-		  "protected": true,
-		  "trigger": {
-			"event": "day",
-			"day": 52,
-			"position": "front"
-		  },
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "coalition_landfall"
-			}
-		  ]
-		}
-	  ]
-	},
-	"consequences": {
-	  "label": "Consequences (injected by decisions)",
-	  "startable": false,
-	  "cards": [
-		{
-		  "id": "intel_refugees_grateful",
-		  "type": "intel",
-		  "text": "The refugees have settled in the rear towns. The workshops hum a little louder.",
-		  "protected": false,
-		  "effects": []
-		},
-		{
-		  "id": "event_partisan_anger",
-		  "type": "event",
-		  "text": "Word of the refugees turned away has spread. Sympathisers raid your depots in the night.",
-		  "protected": false,
-		  "effects": [
-			{
-			  "type": "script",
-			  "fn": "sabotage_rail"
-			}
-		  ]
-		}
-	  ]
-	},
-	"supply_offers": {
-	  "label": "Supply Offers (purchase shops)",
-	  "startable": true,
-	  "cards": [
-		{
-		  "id": "shop_offer_infantry",
-		  "type": "decision",
-		  "protected": false,
-		  "text": "A reserve infantry company is available for release to the front — this week only. The requisition officer is already checking his watch.",
-		  "choice_a": {
-			"label": "Take them (600)",
-			"cost": 600,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "spawn_unit",
-				"unit": "infantry",
-				"team": 1,
-				"near": "purchased_city"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "We can't spare it",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "shop_offer_artillery",
-		  "type": "decision",
-		  "protected": false,
-		  "text": "A battery of guns sits crated at the depot, promised to another front. The paperwork could be... redirected. Once.",
-		  "choice_a": {
-			"label": "Take the guns (900)",
-			"cost": 900,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "spawn_unit",
-				"unit": "artillery",
-				"team": 1,
-				"near": "purchased_city"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Let them go",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "shop_offer_engineers",
-		  "type": "decision",
-		  "protected": false,
-		  "text": "A company of engineers has finished their bridge downriver. They could be yours before high command reassigns them.",
-		  "choice_a": {
-			"label": "Take them (500)",
-			"cost": 500,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "spawn_unit",
-				"unit": "logistics",
-				"team": 1,
-				"near": "purchased_city"
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Pass",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "shop_rail_yard",
-		  "type": "decision",
-		  "protected": false,
-		  "text": "A rail yard offers rolling stock. Stock up now, or wait for a better day?",
-		  "choice_a": {
-			"label": "Train + 5 rails (1000)",
-			"cost": 1000,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "grant_train",
-				"amount": 1
-			  },
-			  {
-				"type": "grant_rails",
-				"amount": 5
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "5 rails (400)",
-			"cost": 400,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "grant_rails",
-				"amount": 5
-			  }
-			]
-		  },
-		  "choice_c": {
-			"label": "Leave",
-			"effects": []
-		  }
-		},
-		{
-		  "id": "shop_quartermaster",
-		  "type": "decision",
-		  "protected": false,
-		  "text": "A quartermaster with flexible paperwork offers surplus from the depot — for a price.",
-		  "choice_a": {
-			"label": "Shells and rations (+60 to all your pieces) (300)",
-			"cost": 300,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "grant_resources",
-				"scope": "player",
-				"amount": 60
-			  }
-			]
-		  },
-		  "choice_b": {
-			"label": "Bridge kit and tunnel charges (500)",
-			"cost": 500,
-			"pay_from": "pick_city",
-			"effects": [
-			  {
-				"type": "grant_bridges",
-				"amount": 1
-			  },
-			  {
-				"type": "grant_tunnels",
-				"amount": 1
-			  }
-			]
-		  },
-		  "choice_c": {
-			"label": "Leave",
-			"effects": []
-		  }
-		}
-	  ]
-	}
+                ],
+                "grant_attack": {
+                  "damage": 40,
+                  "range": 2
+                }
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Keep it hauling supplies",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "player",
+                "amount": 40
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "city_stories": {
+      "label": "City Stories (capture-triggered)",
+      "startable": false,
+      "cards": [
+        {
+          "id": "decision_city_loyalty",
+          "type": "decision",
+          "text": "The townsfolk of the captured city line the streets in silence as your troops march in. The garrison commander asks how to proceed.",
+          "protected": false,
+          "trigger": {
+            "event": "enemy_city_captured",
+            "by": 1,
+            "once": true,
+            "position": "soon"
+          },
+          "choice_a": {
+            "label": "Strip the stores for the front",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "combatant",
+                "amount": 60
+              },
+              {
+                "type": "delayed_card",
+                "id": "event_armed_rebels",
+                "after_days": 5
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Protect the town and its trade",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "loyal_town",
+                "stat": "city_income",
+                "op": "add",
+                "value": 5,
+                "scope": "player",
+                "source": "decision_city_loyalty"
+              },
+              {
+                "type": "inject_cards",
+                "ids": [
+                  "intel_town_loyal"
+                ],
+                "position": "random"
+              }
+            ]
+          }
+        },
+        {
+          "id": "decision_city_refuses",
+          "type": "decision",
+          "text": "The latest town to fall under your control refuses to provision your troops. Their mayor proposes keeping a fifth of every delivery.",
+          "protected": false,
+          "trigger": {
+            "event": "enemy_city_captured",
+            "by": 1,
+            "count": 2,
+            "once": true,
+            "position": "soon"
+          },
+          "choice_a": {
+            "label": "Make an example of the mayor",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "combatant",
+                "amount": 40
+              },
+              {
+                "type": "delayed_card",
+                "id": "event_armed_rebels",
+                "after_days": 4
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Accept the bargain",
+            "effects": [
+              {
+                "type": "add_modifier",
+                "id": "mayors_fifth",
+                "stat": "city_income",
+                "op": "mul",
+                "value": 0.9,
+                "scope": "player",
+                "duration_days": 10,
+                "source": "decision_city_refuses"
+              }
+            ]
+          }
+        },
+        {
+          "id": "event_rebels_enlist",
+          "type": "event",
+          "text": "Word of the enemy city's fall spreads fast. Local rebels arrive at your lines with stolen rifles and full carts, asking to enlist.",
+          "protected": false,
+          "trigger": {
+            "event": "enemy_city_captured",
+            "by": 1,
+            "count": 3,
+            "once": true,
+            "position": "soon"
+          },
+          "effects": [
+            {
+              "type": "grant_resources",
+              "scope": "combatant",
+              "amount": 60
+            }
+          ]
+        },
+        {
+          "id": "event_deserters",
+          "type": "event",
+          "text": "A division left too long in the line has begun to bleed men. Sentries report boots in the night, walking the wrong way.",
+          "protected": false,
+          "trigger": {
+            "event": "unit_exhausted",
+            "once": true,
+            "position": "soon"
+          },
+          "effects": [
+            {
+              "type": "drain_resources",
+              "scope": "combatant",
+              "amount": 20
+            }
+          ]
+        },
+        {
+          "id": "event_armed_rebels",
+          "type": "event",
+          "text": "Armed townsfolk strike back for what was taken from them — supply caches raided, a rail line cut in the night.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "drain_resources",
+              "scope": "player",
+              "amount": 30
+            },
+            {
+              "type": "script",
+              "fn": "sabotage_rail"
+            }
+          ]
+        },
+        {
+          "id": "intel_town_loyal",
+          "type": "intel",
+          "text": "The protected town has come around. Merchants there now pass on what they hear from across the river.",
+          "protected": false,
+          "effects": []
+        }
+      ]
+    },
+    "bear_story": {
+      "label": "Story: The Bear",
+      "startable": false,
+      "cards": [
+        {
+          "id": "event_bear_raid",
+          "type": "event",
+          "text": "FROM: Sergeant Major Gwilym Bowen\nSUBJECT: Bear Stock Raid\nREPORT: Sir, the brown bear my company reported previously has raided our food stocks. The bear wandered in, seemingly ignorant of our presence and my men have taken a liking to it so no action was taken.",
+          "protected": true,
+          "effects": [
+            {
+              "scope": "type:infantry",
+              "amount": 5,
+              "type": "drain_resources"
+            }
+          ]
+        },
+        {
+          "id": "event_bear_joins",
+          "type": "event",
+          "text": "It is official, insofar as a regimental order can make a bear official: the beast has been enlisted. Fifth Company fights harder with it at their side.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "transform_unit",
+              "scope": "player",
+              "combatants_only": true,
+              "count": 1,
+              "rename": "Bear Company",
+              "add_tags": [
+                "bear"
+              ],
+              "replenish": 20,
+              "modifiers": [
+                {
+                  "stat": "attack",
+                  "op": "mul",
+                  "value": 1.2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "event_bear_decision",
+          "type": "decision",
+          "text": "FROM: Sergeant Major Gwilym Bowen\nSUBJECT: Enlisted men feeding bear\nREPORT: Sir, the men seem to have taken a liking to the bear, they leave out meat and water for it and it has not been aggressive. Many of the men and myself included believe it to be domesticated, possibly escaped from its captivity during the war. Permission to keep the bear for morale?\n",
+          "protected": false,
+          "choice_a": {
+            "label": "Kill the bear",
+            "effects": []
+          },
+          "choice_b": {
+            "label": "Allow the men to keep it",
+            "effects": []
+          }
+        }
+      ]
+    },
+    "coalition": {
+      "label": "The Coalition (run timer)",
+      "startable": false,
+      "cards": [
+        {
+          "id": "intel_coalition_rumours",
+          "type": "intel",
+          "text": "Foreign attachés have gone quiet. Our embassies report a coalition forming behind the enemy — money, rifles, promises. Their fleet could sail within the year.",
+          "protected": false,
+          "trigger": {
+            "event": "day",
+            "day": 16,
+            "position": "soon"
+          },
+          "effects": []
+        },
+        {
+          "id": "intel_coalition_drills",
+          "type": "intel",
+          "text": "The coalition is real. Recruitment surges across three borders, and their armies drill together. Agents speak of a land dreadnought — an armoured monster the size of a church.",
+          "protected": false,
+          "trigger": {
+            "event": "day",
+            "day": 30,
+            "position": "soon"
+          },
+          "effects": []
+        },
+        {
+          "id": "intel_coalition_convoy",
+          "type": "intel",
+          "text": "Coalition convoys are at sea. Best estimate puts their landing within eight weeks. Win this war before they do — or be ready to destroy what comes ashore.",
+          "protected": false,
+          "trigger": {
+            "event": "day",
+            "day": 44,
+            "position": "soon"
+          },
+          "effects": []
+        },
+        {
+          "id": "event_coalition_arrives",
+          "type": "event",
+          "text": "Orange colours fly over the enemy's port roads. The coalition expedition has landed — and something vast moves at its centre. Destroy the expedition, or take the capital.",
+          "protected": true,
+          "trigger": {
+            "event": "day",
+            "day": 52,
+            "position": "front"
+          },
+          "effects": [
+            {
+              "type": "script",
+              "fn": "coalition_landfall"
+            }
+          ]
+        }
+      ]
+    },
+    "consequences": {
+      "label": "Consequences (injected by decisions)",
+      "startable": false,
+      "cards": [
+        {
+          "id": "intel_refugees_grateful",
+          "type": "intel",
+          "text": "The refugees have settled in the rear towns. The workshops hum a little louder.",
+          "protected": false,
+          "effects": []
+        },
+        {
+          "id": "event_partisan_anger",
+          "type": "event",
+          "text": "Word of the refugees turned away has spread. Sympathisers raid your depots in the night.",
+          "protected": false,
+          "effects": [
+            {
+              "type": "script",
+              "fn": "sabotage_rail"
+            }
+          ]
+        }
+      ]
+    },
+    "supply_offers": {
+      "label": "Supply Offers (purchase shops)",
+      "startable": true,
+      "cards": [
+        {
+          "id": "shop_offer_infantry",
+          "type": "decision",
+          "protected": false,
+          "text": "A reserve infantry company is available for release to the front — this week only. The requisition officer is already checking his watch.",
+          "choice_a": {
+            "label": "Take them (600)",
+            "cost": 600,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "purchased_city"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "We can't spare it",
+            "effects": []
+          }
+        },
+        {
+          "id": "shop_offer_artillery",
+          "type": "decision",
+          "protected": false,
+          "text": "A battery of guns sits crated at the depot, promised to another front. The paperwork could be... redirected. Once.",
+          "choice_a": {
+            "label": "Take the guns (900)",
+            "cost": 900,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "artillery",
+                "team": 1,
+                "near": "purchased_city"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Let them go",
+            "effects": []
+          }
+        },
+        {
+          "id": "shop_offer_engineers",
+          "type": "decision",
+          "protected": false,
+          "text": "A company of engineers has finished their bridge downriver. They could be yours before high command reassigns them.",
+          "choice_a": {
+            "label": "Take them (500)",
+            "cost": 500,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "logistics",
+                "team": 1,
+                "near": "purchased_city"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Pass",
+            "effects": []
+          }
+        },
+        {
+          "id": "shop_rail_yard",
+          "type": "decision",
+          "protected": false,
+          "text": "A rail yard offers rolling stock. Stock up now, or wait for a better day?",
+          "choice_a": {
+            "label": "Train + 5 rails (1000)",
+            "cost": 1000,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "grant_train",
+                "amount": 1
+              },
+              {
+                "type": "grant_rails",
+                "amount": 5
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "5 rails (400)",
+            "cost": 400,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "grant_rails",
+                "amount": 5
+              }
+            ]
+          },
+          "choice_c": {
+            "label": "Leave",
+            "effects": []
+          }
+        },
+        {
+          "id": "shop_quartermaster",
+          "type": "decision",
+          "protected": false,
+          "text": "A quartermaster with flexible paperwork offers surplus from the depot — for a price.",
+          "choice_a": {
+            "label": "Shells and rations (+60 to all your pieces) (300)",
+            "cost": 300,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "grant_resources",
+                "scope": "player",
+                "amount": 60
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "Bridge kit and tunnel charges (500)",
+            "cost": 500,
+            "pay_from": "pick_city",
+            "effects": [
+              {
+                "type": "grant_bridges",
+                "amount": 1
+              },
+              {
+                "type": "grant_tunnels",
+                "amount": 1
+              }
+            ]
+          },
+          "choice_c": {
+            "label": "Leave",
+            "effects": []
+          }
+        }
+      ]
+    }
   }
 }

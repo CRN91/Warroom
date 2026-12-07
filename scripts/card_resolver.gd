@@ -110,6 +110,28 @@ func _resolve_one(effect: Dictionary) -> void:
 		"grant_bridges": s.terrain.bridge_stock             += int(effect.get("amount", 0))
 		"grant_tunnels": s.terrain.tunnel_stock             += int(effect.get("amount", 0))
 
+		# ── Weighted randomness ──────────────────────────────────────────────
+		# { "type": "random", "outcomes": [
+		#     { "weight": 80, "effects": [...] },
+		#     { "weight": 18, "text": "toast on roll", "effects": [...] },
+		#     { "weight": 2,  "effects": [...] } ] }
+		# Picks ONE outcome by weight and resolves its effects — branch the
+		# story 80/18/2 by putting inject_cards/delayed_card inside outcomes.
+		"random":
+			var outcomes: Array = effect.get("outcomes", [])
+			var total := 0.0
+			for o in outcomes:
+				total += maxf(0.0, float(o.get("weight", 1)))
+			if total > 0.0:
+				var roll := randf() * total
+				for o in outcomes:
+					roll -= maxf(0.0, float(o.get("weight", 1)))
+					if roll <= 0.0:
+						if str(o.get("text", "")) != "":
+							Events.notify(str(o["text"]))
+						resolve(o.get("effects", []))
+						break
+
 		# ── Arbitrary scripted effect ────────────────────────────────────────
 		"script":
 			cm.card_scripts.run(effect.get("fn", ""), effect)
