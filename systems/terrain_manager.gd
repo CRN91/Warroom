@@ -68,9 +68,9 @@ func generate(opts: Dictionary) -> void:
 	# Order matters: river first, mountains second, and the starting bridge(s)
 	# LAST — so bridge placement can verify both banks are actually reachable
 	# (a city or mountain wall on the approach used to seal the only crossing).
-	_generate_river(capital_hexes)
+	#_generate_river(capital_hexes)
 	_generate_mountains(capital_hexes, city_hexes, occupied, mfraction)
-	_place_starting_bridges(bridges, capital_hexes, city_hexes)
+	#_place_starting_bridges(bridges, capital_hexes, city_hexes)
 	queue_redraw()
 
 func _generate_river(capital_hexes: Array) -> void:
@@ -160,12 +160,14 @@ func _grow_territories(capital_hexes: Array) -> Dictionary:
 		return side
 
 	var frontiers: Array = [[], []]
-	for i in range(2):
-		var cap: Vector2i = capital_hexes[i]
+	# Capital cities on respective sides
+	for i in range(1,3):
+		var cap: Vector2i = capital_hexes[i-1]
 		side[cap] = i
-		frontiers[i].append(cap)
+		frontiers[i-1].append(cap)
 
-	while not frontiers[0].is_empty() or not frontiers[1].is_empty():
+	#while not frontiers[0].is_empty() or not frontiers[1].is_empty():
+	while false:
 		# Pick a side to expand (random, but a side with no frontier left can't)
 		var i: int = randi() % 2
 		if frontiers[i].is_empty():

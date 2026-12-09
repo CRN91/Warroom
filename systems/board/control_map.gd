@@ -35,7 +35,7 @@ func setup(services: GameServices) -> void:
 	# Initial paint from the map generator's territory split
 	for hex in s.grid.Grid.keys():
 		var t: int = int(s.terrain.territory.get(hex, 0))
-		owner_map[hex] = 1 if t == 0 else 2
+		owner_map[hex] = t
 	queue_redraw()
 
 func _compute_hex_size() -> void:

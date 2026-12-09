@@ -8,7 +8,7 @@ class_name FOWManager
 const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
 var HEX = HEXGRID.new()
 
-const BASE_VISION := 2
+const BASE_VISION := 0
 
 var grid: Node
 var rail_network: Node
@@ -23,8 +23,9 @@ func setup(_grid: Node, _rail_network: Node, _board: Board):
 
 func flash(piece: Node2D) -> void:
 	## A unit that fires gives away its position until the next turn.
-	if piece not in _flashed:
-		_flashed.append(piece)
+	#if piece not in _flashed:
+		#_flashed.append(piece)
+	pass
 
 func clear_flashes() -> void:
 	_flashed.clear()
@@ -61,7 +62,8 @@ func _get_visible_hexes() -> Dictionary:
 
 	for unit in board.units:
 		if is_instance_valid(unit) and unit.team == 1:
-			var vision = max(BASE_VISION, unit.get_attack_range())
+			#var vision = max(BASE_VISION, unit.get_attack_range())
+			var vision = 1
 			for h in HEX.axial_radius(unit.get_hex(), vision):
 				visible[h] = true
 			visible[unit.get_hex()] = true
