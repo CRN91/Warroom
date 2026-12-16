@@ -1,8 +1,7 @@
 extends Node2D
 class_name Rail
 
-## Visual marker that sits on a hex to show rail is present.
-## The actual data (which route, broken status) lives in rail_network.rail_hexes.
+## Functions to change the rail texture to broken or repaired
 
 const BROKEN_TEXTURE = preload("res://assets/rail_broken.png")
 const INTACT_TEXTURE = preload("res://assets/rail.png")

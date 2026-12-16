@@ -147,7 +147,7 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 				s.ui.show_stats(selected_unit)
 		KEY_R:
 			if s.grid.Grid.has(hex):
-				s.rail_network.toggle_rail(hex)
+				s.rail_network.plan_rail(hex)
 		KEY_T:
 			s.rail_network.commit_rail_route()
 		KEY_C:
@@ -159,7 +159,7 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 		KEY_ESCAPE:
 			if shuttle_engineer != null:
 				_cancel_shuttle_pick()
-			elif not s.rail_network.building_route.is_empty():
+			elif not s.rail_network.planned_route.is_empty():
 				s.rail_network.cancel_rail_build()
 			else:
 				deselect()
