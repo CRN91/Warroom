@@ -160,7 +160,7 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 			if shuttle_engineer != null:
 				_cancel_shuttle_pick()
 			elif not s.rail_network.planned_route.is_empty():
-				s.rail_network.cancel_rail_build()
+				s.rail_network.cancel_rail_plan()
 			else:
 				deselect()
 

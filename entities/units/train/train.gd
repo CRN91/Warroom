@@ -165,7 +165,7 @@ func _exchange_supplies():
 				city.replenish(drop_off)
 				deplete(drop_off)
 
-func on_route_extended(new_route: Array, index_offset: int) -> void:
+func on_route_extended(new_route: Array) -> void:
 	route = new_route
 
 # ── Rail integrity ────────────────────────────────────────────────────────────

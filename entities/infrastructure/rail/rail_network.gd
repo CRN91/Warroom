@@ -26,51 +26,14 @@ func setup(_grid: Node, _terrain: Node2D):
 	grid = _grid
 	terrain = _terrain
 
-# ── Rail building ─────────────────────────────────────────────────────────────
+# ── Rail Planning ─────────────────────────────────────────────────────────────
 
-func _remove_planned_rail(hex):
-	# Rail must be removed from either end
-	var is_back  = hex == planned_route.back()
-	var is_front = hex == planned_route.front()
-	if is_back or is_front:
-		if is_back: planned_route.pop_back()
-		else:       planned_route.pop_front()
-
-		# Adjacent data structure to store rail nodes
-		if temp_rail_nodes.has(hex):
-			temp_rail_nodes[hex].queue_free()
-			temp_rail_nodes.erase(hex)
-		player_rail_stock += 1
-		return true
-	else:
-		Events.notify("Rail can only be removed from either end of the route.")
-	return false
-
-func _eligable_hex(hex):
-	# Returns true if a rail can be built here, false if not
-	if rail_hexes.has(hex): return false
-	if grid.get_piece(hex) is City: return false
-
-	if player_rail_stock < 1:
-		Events.notify("No rail in stock.")
-		return false
-
-	if terrain.is_mountain(hex) and not terrain.has_tunnel(hex):
-		Events.notify("Cannot lay rail on a mountain without a tunnel.")
-		return false
-
-	if not _engineer_nearby(hex):
-		Events.notify("Rail must be laid near your Engineers.")
-		return false
-
-	return true
-
-func plan_rail(hex):
+func plan_rail(hex: Vector2i) -> void:
 	# If a planned rail already exists in that hex, remove if front or end of railway
 	if hex in planned_route:
-		if _remove_planned_rail(hex): return
+		if _remove_planned_track(hex): return
 
-	if not(_eligable_hex(hex)): return 
+	if not(_is_eligable_hex(hex)): return 
 		
 	# Extending planned route	
 	if planned_route.size() > 0:
@@ -97,6 +60,47 @@ func plan_rail(hex):
 	temp_rail_nodes[hex] = rail_node
 	player_rail_stock -= 1
 
+func cancel_rail_plan() -> void:
+	player_rail_stock += planned_route.size()
+	for hex in planned_route:
+		if temp_rail_nodes.has(hex):
+			temp_rail_nodes[hex].queue_free()
+	planned_route.clear()
+	temp_rail_nodes.clear()
+
+func _remove_planned_track(hex: Vector2i) -> bool:
+	# Rail must be removed from either end
+	var is_back  = hex == planned_route.back()
+	var is_front = hex == planned_route.front()
+	if is_back or is_front:
+		if is_back: planned_route.pop_back()
+		else:       planned_route.pop_front()
+
+		# Adjacent data structure to store rail nodes
+		if temp_rail_nodes.has(hex):
+			temp_rail_nodes[hex].queue_free()
+			temp_rail_nodes.erase(hex)
+		player_rail_stock += 1
+		return true
+	else:
+		Events.notify("Rail can only be removed from either end of the route.")
+	return false
+
+func _is_eligable_hex(hex: Vector2i) -> bool:
+	# Returns true if a rail can be built here, false if not
+	if rail_hexes.has(hex) or grid.get_piece(hex) is City:
+		return false
+	if player_rail_stock < 1:
+		Events.notify("No rail in stock.")
+		return false
+	if terrain.is_mountain(hex) and not terrain.has_tunnel(hex):
+		Events.notify("Cannot lay rail on a mountain without a tunnel.")
+		return false
+	if not _engineer_nearby(hex):
+		Events.notify("Rail must be laid near your Engineers.")
+		return false
+	return true
+
 func _can_link(a: Vector2i, b: Vector2i) -> bool:
 	## Two rail hexes can connect if adjacent and not split by an unbridged river.
 	if not (b in HEX.axial_neighbours(a)):
@@ -112,6 +116,77 @@ func _engineer_nearby(hex: Vector2i) -> bool:
 			return true
 	return false
 
+# ── Rail building ────────────────────────────────────────────────────────
+
+func commit_rail_route() -> void:
+	"""Builds the planned railway."""
+	if planned_route.is_empty():
+		return
+
+	# Extending existing route
+	var adjacent_route := _adjacent_existing_route()
+	var is_extension := not(adjacent_route.is_empty())
+	var route_id: int = _extend_existing_route(adjacent_route) if is_extension else _create_new_route()
+
+	if route_id == -1:
+		return
+
+	# Planning cleanup
+	for hex in planned_route:
+		var rail_node = temp_rail_nodes[hex]
+		rail_node.modulate = Color(1.0, 1.0, 1.0)
+		rail_hexes[hex] = { "route_id": route_id, "broken": false, "node": rail_node }
+
+	planned_route.clear()
+	temp_rail_nodes.clear()
+
+	# Train spawning
+	if is_extension:
+		var train = route_trains.get(route_id)
+		if train != null and is_instance_valid(train):
+			train.on_route_extended(rail_routes[route_id])
+		Events.notify("Rail line extended.")
+	else:
+		if _spawn_train_on_route(route_id):
+			player_train_stock -= 1
+		Events.notify("Rail line opened.")
+
+	Events.rail_established.emit(route_id)
+
+func _extend_existing_route(adjacent: Dictionary) -> int:
+	var route_id: int = adjacent["route_id"]
+	var at_front_route: bool = adjacent["at_front_route"]
+	var at_front_plan: bool = adjacent["at_front_plan"]
+	var existing_route: Array = rail_routes[route_id]
+
+	# Orient the planned route so it can connect
+	var strip: Array = planned_route.duplicate()
+	if at_front_route == at_front_plan:
+		strip.reverse()
+
+	if at_front_route:
+		rail_routes[route_id] = strip + existing_route
+	else:
+		rail_routes[route_id] = existing_route + strip
+
+	return route_id
+
+func _create_new_route() -> int:
+	if planned_route.size() < 2:
+		Events.notify("A new rail route needs at least 2 hexes.")
+		return -1
+	if player_train_stock < 1:
+		Events.notify("Need a train in stock to open a new line.")
+		return -1
+
+	var route_id := next_route_id
+	next_route_id += 1
+	
+	rail_routes[route_id] = planned_route.duplicate()
+	route_trains[route_id] = null
+	
+	return route_id
+
 func _adjacent_existing_route() -> Dictionary:
 	var endpoints: Array[Vector2i] = [planned_route.back()]
 	if planned_route.size() > 1:
@@ -123,147 +198,79 @@ func _adjacent_existing_route() -> Dictionary:
 			var route: Array = rail_routes[route_id]
 			if route.is_empty():
 				continue
-			if hex in HEX.axial_neighbours(route.front()) and terrain.is_crossable(hex, route.front()):
+			if _can_link(hex, route.front()):
 				return { "route_id": route_id, "at_front_route": true, "at_front_plan": i == 1 }
-			if hex in HEX.axial_neighbours(route.back()) and terrain.is_crossable(hex, route.back()):
+			if _can_link(hex, route.back()):
 				return { "route_id": route_id, "at_front_route": false, "at_front_plan": i == 1 }
 
 	return {}
-	
-func commit_rail_route():
-	if planned_route.is_empty():
-		return
-
-	var route_id = -1
-
-	# Extending existing route
-	var adjacent_route = _adjacent_existing_route()
-	if not(adjacent_route.is_empty()):
-		var at_front_route: bool = adjacent_route["at_front_route"]
-		var at_front_plan: bool = adjacent_route["at_front_plan"]
-		route_id = adjacent_route["route_id"]
-		var route: Array = rail_routes[route_id]
-		
-		var route_connection_point: Vector2i = route.front() if at_front_route else route.back()
-		var plan_connection_point: Vector2i = planned_route.front() if at_front_plan else planned_route.back()
-
-		if not _can_link(route_connection_point, plan_connection_point):
-			Events.notify("Rail cannot be placed here.")
-			return
-
-		# Orient the planned route so it can connect
-		var strip: Array = planned_route.duplicate()
-		if at_front_route == at_front_plan:
-			strip.reverse()
-
-		if at_front_route:
-			rail_routes[route_id] = strip + route
-		else:
-			rail_routes[route_id] = route + strip
-		
-		var train = route_trains.get(route_id)
-		if train != null and is_instance_valid(train):
-			# Update the train's route reference (and shift its index if prepended)
-			var index_offset := planned_route.size() if adjacent_route["at_front_route"] else 0
-			train.on_route_extended(rail_routes[route_id], index_offset)
-		Events.notify("Rail line extended.")
-		Events.rail_established.emit(route_id)	
-			
-	# Creating a new route
-	else:
-		if planned_route.size() < 2:
-			Events.notify("A new rail route needs at least 2 hexes.")
-			return
-		if player_train_stock < 1:
-			Events.notify("Need a train in stock to open a new line.")
-			return
-
-		route_id = next_route_id
-		next_route_id += 1
-		
-		rail_routes[route_id] = planned_route.duplicate()
-		route_trains[route_id] = null
-
-		if _spawn_train_on_route(route_id):
-			player_train_stock -= 1
-			
-		Events.notify("Rail line opened.")
-		Events.rail_established.emit(route_id)
-
-	# Planning cleanup
-	for hex in planned_route:
-		var rail_node = temp_rail_nodes[hex]
-		rail_node.modulate = Color(1.0, 1.0, 1.0)
-		rail_hexes[hex] = { "route_id": route_id, "broken": false, "node": rail_node }
-
-	planned_route.clear()
-	temp_rail_nodes.clear()
-
-func cancel_rail_build():
-	player_rail_stock += planned_route.size()
-	for hex in planned_route:
-		if temp_rail_nodes.has(hex):
-			temp_rail_nodes[hex].queue_free()
-	planned_route.clear()
-	temp_rail_nodes.clear()
 
 # ── Rail damage & repair ──────────────────────────────────────────────────────
 
-func break_rail_at(hex: Vector2i):
-	if not rail_hexes.has(hex): return
-	var entry = rail_hexes[hex]
-	if entry["broken"]: return
-	entry["broken"] = true
-	var node = entry.get("node")
-	if node and is_instance_valid(node):
-		node.break_rail()
-	Events.rail_broken.emit(hex)
-	Events.notify("Rail broken at %s." % str(hex))
+func break_rail_at(hex: Vector2i) -> void:
+	"""Breaks a single track, preventing the train from passing through it."""
+	if _set_rail_broken(hex, true):
+		Events.rail_broken.emit(hex)
+		Events.notify("Rail broken at %s." % str(hex))
 
 func repair_rail_at(hex: Vector2i, logistics_unit: Node) -> bool:
 	"""Repairs a broken rail hex. Costs REPAIR_COST from the logistics unit."""
-	if not rail_hexes.has(hex):
-		return false
-	var entry = rail_hexes[hex]
-	if not entry["broken"]:
+	var track = rail_hexes.get(hex)
+	if track == null or not track["broken"]:
 		return false
 	if logistics_unit.get_resources() < REPAIR_COST:
 		Events.notify("Not enough supplies to repair rail (need %d)." % REPAIR_COST)
 		return false
 
 	logistics_unit.deplete(REPAIR_COST)
-	entry["broken"] = false
-	var node = entry.get("node")
-	if node and is_instance_valid(node):
-		node.repair_rail()
+	_set_rail_broken(hex, false)
 	Events.rail_repaired.emit(hex)
 	Events.notify("Rail repaired.")
 	return true
 
+func _set_rail_broken(hex: Vector2i, broken: bool) -> bool:
+	var track = rail_hexes.get(hex)
+	if track == null or track["broken"] == broken:
+		return false
+
+	track["broken"] = broken
+	var node = track.get("node")
+	if is_instance_valid(node):
+		if broken:
+			node.break_rail()
+		else:
+			node.repair_rail()
+	return true
+
 # ── Train deployment ──────────────────────────────────────────────────────────
 
-func get_route_id_for_hex(hex: Vector2i) -> int:
-	if not rail_hexes.has(hex): return -1
+func get_hex_route_id(hex: Vector2i) -> int:
+	if not rail_hexes.has(hex): 
+		return -1
 	return rail_hexes[hex]["route_id"]
 
 func has_train_on_route(route_id: int) -> bool:
-	if not route_trains.has(route_id): return false
-	var t = route_trains[route_id]
-	return t != null and is_instance_valid(t)
+	if not route_trains.has(route_id): 
+		return false
+	var train = route_trains[route_id]
+	return train != null and is_instance_valid(train)
 
 func can_deploy_train(hex: Vector2i) -> bool:
-	var id = get_route_id_for_hex(hex)
-	if id == -1: return false
+	var id = get_hex_route_id(hex)
+	if id == -1: 
+		return false
 	return not has_train_on_route(id)
 
 func deploy_train_from_stock(hex: Vector2i) -> bool:
-	"""Places a train on the route containing hex, starting from route[0].
-	Consumes one from player_train_stock."""
+	"""Places a train at the start of the route going through hex"""
 	if player_train_stock < 1:
 		Events.notify("No trains in stock.")
 		return false
-	var id = get_route_id_for_hex(hex)
-	if id == -1: return false
+		
+	var id = get_hex_route_id(hex)
+	if id == -1: 
+		return false
+		
 	if has_train_on_route(id):
 		Events.notify("That line already has a train.")
 		return false
@@ -271,14 +278,15 @@ func deploy_train_from_stock(hex: Vector2i) -> bool:
 	if not _spawn_train_on_route(id):
 		return false
 	player_train_stock -= 1
+	
 	return true
 
 func _spawn_train_on_route(route_id: int) -> bool:
 	# Deploy at the first unoccupied hex of the route (normally terminus A).
 	var start_hex = null
-	for h in rail_routes[route_id]:
-		if grid.get_piece(h) == null:
-			start_hex = h
+	for hex in rail_routes[route_id]:
+		if grid.get_piece(hex) == null:
+			start_hex = hex
 			break
 	if start_hex == null:
 		Events.notify("No free hex on the line to deploy a train.")
@@ -289,9 +297,10 @@ func _spawn_train_on_route(route_id: int) -> bool:
 	train.name = "Locomotive %d" % (route_id + 1)
 	train.setup_route(rail_routes[route_id], route_id, grid, self, start_hex)
 	route_trains[route_id] = train
-	# When the train is freed (e.g. destroyed), clear its slot so the route can be reused.
+	# When the train is destroyed, clear its slot so the route can be reused.
 	train.tree_exiting.connect(func(): _on_train_removed(route_id))
 	train_created.emit(train)
+	
 	return true
 
 func _on_train_removed(route_id: int):
