@@ -42,7 +42,7 @@ const STARTING_UNIT_HEXES := {
 	"player_infantry_a": Vector2i(2, 1),
 	"player_infantry_b": Vector2i(-2, 3),
 	"player_artillery": Vector2i(0, 2),
-	"player_engineers": Vector2i(1, 2),
+	"player_logistics": Vector2i(1, 2),
 	"enemy_infantry_a": Vector2i(1, -3),
 	"enemy_infantry_b": Vector2i(-1, -2),
 	"enemy_artillery": Vector2i(0, -2),

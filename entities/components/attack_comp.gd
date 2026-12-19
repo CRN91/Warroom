@@ -110,5 +110,5 @@ func _find_enemy_in_range(grid) -> Node2D:
 	for t in possible:
 		if t.is_combatant(): return t
 	for t in possible:
-		if t is Engineers: return t
+		if t is Logistics: return t
 	return possible[0]

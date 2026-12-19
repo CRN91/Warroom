@@ -38,7 +38,7 @@ func advance_day() -> void:
 
 	# Standing supply runs set their goals before movement resolves
 	for unit in s.board.units:
-		if is_instance_valid(unit) and unit is Engineers and unit.has_shuttle():
+		if is_instance_valid(unit) and unit is Logistics and unit.has_shuttle():
 			unit.process_shuttle(s.board)
 
 	var starved := _resolve_all_movement()

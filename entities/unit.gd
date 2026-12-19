@@ -487,12 +487,12 @@ func _draw():
 		draw_texture_rect(CUT_OFF_ICON, Rect2(Vector2(h * 0.12, -h * 0.62), Vector2(sz, sz)), false, Color(1.0, 0.25, 0.25, 0.95))
 
 	# 1. Movement arrow (green)
-	if _next_move_hex != null and grid.Grid.has(_next_move_hex):
+	if _next_move_hex != null and grid.Grid.has(_next_move_hex) and team == 1:
 		var target_pos = (grid.get_hex_pos(_next_move_hex) - position) * inv
 		draw_arrow(Vector2.ZERO, target_pos * 0.75, Color(0.2, 0.9, 0.2, 0.9), thickness)
 
 	# 2. Attack crosshair & arrow (red)
-	elif _target_piece != null and is_instance_valid(_target_piece):
+	elif _target_piece != null and is_instance_valid(_target_piece) and team == 1:
 		if _target_piece.visible: # strictly respects fog of war
 			var target_pos = (_target_piece.position - position) * inv
 			var color = Color(0.9, 0.1, 0.1, 0.9)
@@ -502,7 +502,7 @@ func _draw():
 			draw_line(target_pos - Vector2(0, h * 0.055), target_pos + Vector2(0, h * 0.055), color, thickness / 1.5)
 
 	# 3. Resupply arrow (blue, flowing from supplier to this unit)
-	elif _resupply_piece != null and is_instance_valid(_resupply_piece):
+	elif _resupply_piece != null and is_instance_valid(_resupply_piece) and team == 1:
 		var target_pos = (_resupply_piece.position - position) * inv
 		draw_arrow(target_pos * 0.75, target_pos * 0.25, Color(0.1, 0.6, 1.0, 0.9), thickness)
 

@@ -99,7 +99,7 @@ func _command_artillery(unit):
 func _command_logistics(unit):
 	# Engineers run standing supply lines: capital -> the neediest town.
 	# The shuttle automation does the driving; the AI just assigns routes.
-	if unit is Engineers:
+	if unit is Logistics:
 		if unit.has_shuttle():
 			return   # the route runs itself
 		var cap = _own_capital()

@@ -471,8 +471,8 @@ func show_stats(piece):
 	var own = piece.team == 1
 	var adj_city: bool = own and not (piece is City) and s.board._adjacent_friendly_city(piece) != null
 	btn_garrison.visible = own and adj_city and piece.is_combatant() and not piece.is_frozen()
-	btn_deliver.visible = own and adj_city and piece is Engineers and piece.get_resources() > Board.ENGINEER_RESERVE
-	btn_route.visible = own and piece is Engineers
+	btn_deliver.visible = own and adj_city and piece is Logistics and piece.get_resources() > Board.ENGINEER_RESERVE
+	btn_route.visible = own and piece is Logistics
 
 	if piece is City:
 		var role := "Capital" if piece.is_capital else "Town"

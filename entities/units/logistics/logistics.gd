@@ -1,5 +1,5 @@
 extends Unit
-class_name Engineers
+class_name Logistics
 
 ## Engineers: the builder/hauler unit. They ferry supplies, repair rail, build
 ## bridges and tunnels, and rail can only be laid near them.

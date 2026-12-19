@@ -204,7 +204,7 @@ func _play_selected(hex: Vector2i) -> void:
 		return
 
 	# Engineer build/repair actions on adjacent hexes
-	if active_unit is Engineers and HEX.axial_distance(active_hex, hex) == 1:
+	if active_unit is Logistics and HEX.axial_distance(active_hex, hex) == 1:
 		if _try_logistics_action(active_unit, active_hex, hex):
 			return
 
@@ -278,7 +278,7 @@ func _handle_movement_command(unit: Node2D, target_hex: Vector2i) -> void:
 		if probe.size() < 2 and unit.get_hex() != target_hex:
 			Events.notify("No route to that hex.")
 			return
-		if unit is Engineers and unit.has_shuttle():
+		if unit is Logistics and unit.has_shuttle():
 			unit.clear_shuttle()   # manual orders override the standing run
 		unit.clear_movement()
 		unit.set_destination(target_hex)

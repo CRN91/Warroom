@@ -37,8 +37,8 @@ func plan_rail(hex: Vector2i) -> void:
 		
 	# Extending planned route	
 	if planned_route.size() > 0:
-		var to_back  = _can_link(planned_route.back(), hex)
-		var to_front = _can_link(planned_route.front(), hex)
+		var to_back  = _can_connect(planned_route.back(), hex)
+		var to_front = _can_connect(planned_route.front(), hex)
 		if not to_back and not to_front:
 			Events.notify("Rail cannot be placed here.")
 			return
@@ -96,23 +96,23 @@ func _is_eligable_hex(hex: Vector2i) -> bool:
 	if terrain.is_mountain(hex) and not terrain.has_tunnel(hex):
 		Events.notify("Cannot lay rail on a mountain without a tunnel.")
 		return false
-	if not _engineer_nearby(hex):
+	if not _logistics_nearby(hex):
 		Events.notify("Rail must be laid near your Engineers.")
 		return false
 	return true
 
-func _can_link(a: Vector2i, b: Vector2i) -> bool:
-	## Two rail hexes can connect if adjacent and not split by an unbridged river.
-	if not (b in HEX.axial_neighbours(a)):
+func _can_connect(track_a: Vector2i, track_b: Vector2i) -> bool:
+	"""Checks hexes are unobstructed neighbours."""
+	if not (track_b in HEX.axial_neighbours(track_a)):
 		return false
-	return terrain.is_crossable(a, b)
+	return terrain.is_crossable(track_a, track_b)
 
-func _engineer_nearby(hex: Vector2i) -> bool:
-	## Rails are laid by Engineers: the hex (or a neighbour) must hold one.
+func _logistics_nearby(hex: Vector2i) -> bool:
+	"""Checks there is a """
 	for h in [hex] + HEX.axial_neighbours(hex):
 		if not grid.Grid.has(h): continue
 		var p = grid.get_piece(h)
-		if p and p.team == 1 and p is Engineers:
+		if p and p.team == 1 and p is Logistics:
 			return true
 	return false
 
@@ -198,9 +198,9 @@ func _adjacent_existing_route() -> Dictionary:
 			var route: Array = rail_routes[route_id]
 			if route.is_empty():
 				continue
-			if _can_link(hex, route.front()):
+			if _can_connect(hex, route.front()):
 				return { "route_id": route_id, "at_front_route": true, "at_front_plan": i == 1 }
-			if _can_link(hex, route.back()):
+			if _can_connect(hex, route.back()):
 				return { "route_id": route_id, "at_front_route": false, "at_front_plan": i == 1 }
 
 	return {}
