@@ -122,8 +122,6 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 			attack = !attack
 			if selected_unit != null and is_instance_valid(selected_unit) and _has_hover_hex:
 				_update_path_preview(selected_unit, _hover_hex)
-		KEY_H:
-			s.ui.toggle_help()
 		KEY_F3:
 			s.ui.toggle_debug()
 		KEY_ESCAPE:

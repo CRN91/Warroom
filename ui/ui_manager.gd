@@ -38,7 +38,6 @@ var meter_box: VBoxContainer = null
 var top_bar: PanelContainer = null
 var top_bar_lbl: Label = null
 var stock_lbl: Label = null
-var help_overlay: ControlsOverlay = null
 var toast_box: VBoxContainer = null
 var debug_lbl: Label = null
 
@@ -52,8 +51,6 @@ func setup(services: GameServices):
 	_build_stats_extras()
 	_build_corner_buttons()
 
-	help_overlay = ControlsOverlay.new()
-	add_child(help_overlay)
 	panel.hide()
 	card_ui.hide()
 	nextdaybutton.pressed.connect(func(): next_day_requested.emit())
@@ -87,7 +84,7 @@ func _hud_style(alpha := 0.85) -> StyleBoxFlat:
 func _style_stats_panel():
 	panel.add_theme_stylebox_override("panel", _hud_style(0.92))
 
-# ── Corner buttons (help / menu) + version ────────────────────────────────────
+# ── Corner buttons (menu) + version ────────────────────────────────────
 
 func _build_corner_buttons():
 	var row := HBoxContainer.new()
@@ -97,12 +94,6 @@ func _build_corner_buttons():
 	row.offset_right = -8
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 6)
-
-	var help_btn := Button.new()
-	help_btn.text = "?  Help"
-	help_btn.tooltip_text = "Controls & how to play (H)"
-	help_btn.pressed.connect(toggle_help)
-	row.add_child(help_btn)
 
 	var menu_btn := Button.new()
 	menu_btn.text = "Menu"
@@ -131,13 +122,6 @@ func _build_corner_buttons():
 	version.add_theme_font_size_override("font_size", 12)
 	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(version)
-
-func toggle_help():
-	if help_overlay:
-		help_overlay.toggle()
-
-func help_visible() -> bool:
-	return help_overlay != null and help_overlay.visible
 
 func _build_stats_extras():
 	var vbox = lbl_res.get_parent()
