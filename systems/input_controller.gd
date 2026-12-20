@@ -14,6 +14,8 @@ var s: GameServices
 var path_line: Line2D
 var selected_unit: Node2D = null
 var attack = false
+var _hover_hex: Vector2i = Vector2i.ZERO
+var _has_hover_hex: bool = false
 
 func setup(services: GameServices, p_path_line: Line2D) -> void:
 	s = services
@@ -87,6 +89,8 @@ func _on_click_self(unit: Node2D) -> void:
 		deselect()
 
 func _on_mouse_moved(hex: Vector2i) -> void:
+	_hover_hex = hex
+	_has_hover_hex = s.grid.Grid.has(hex)
 	if selected_unit != null and is_instance_valid(selected_unit):
 		_update_path_preview(selected_unit, hex)
 	else:
@@ -116,6 +120,8 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 			s.rail_network.commit_rail_route()
 		KEY_1:
 			attack = !attack
+			if selected_unit != null and is_instance_valid(selected_unit) and _has_hover_hex:
+				_update_path_preview(selected_unit, _hover_hex)
 		KEY_H:
 			s.ui.toggle_help()
 		KEY_F3:
@@ -169,11 +175,11 @@ func _play_selected(hex: Vector2i) -> void:
 	var dist: int = HEX.axial_distance(active_hex, hex)
 
 	if attack:
-		attack = false
 		if active_unit.is_combatant() and dist <= active_unit.get_attack_range():
 			if dist > 1 and s.terrain.blocks_line_of_fire(active_hex, hex):
 				Events.notify("Line of fire blocked by a mountain.")
 			else:
+				attack = false
 				active_unit.attack_comp.attack(clicked) # null = miss, depletes cost
 				s.ui.show_stats(active_unit)
 		else:
@@ -313,6 +319,11 @@ func _update_path_preview(piece: Node2D, target_hex: Vector2i) -> void:
 		points.append_array(_preview_leg(move_comp.goal, target_hex, passable))
 		path_line.points = points
 
+	elif attack and "attack_comp" in piece and piece.attack_comp != null:
+		path_line.default_color = Color(0.883, 0.155, 0.052, 1.0)
+		s.grid.sync_pathing(passable)
+		path_line.points = s.grid.get_hex_path(piece.get_hex(), target_hex)
+		s.grid.sync_pathing()
 	else:
 		# Pure hover preview (green)
 		path_line.default_color = Color(0.5, 1.0, 0.2)
