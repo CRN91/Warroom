@@ -1194,6 +1194,113 @@
         }
       ]
     },
+    "opening": {
+      "label": "Opening (forced first card, never in the draw pile)",
+      "startable": false,
+      "cards": [
+        {
+          "id": "doctrine_choice",
+          "type": "decision",
+          "text": "Decide on your starting outfit.",
+          "choice_a": {
+            "label": "2 Infantry, 1 artillery, 1 logistics",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "artillery",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "logistics",
+                "team": 1,
+                "near": "player_capital"
+              }
+            ]
+          },
+          "choice_b": {
+            "label": "2 artillery, 1 infantry, 1 logistics",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "artillery",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "artillery",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "logistics",
+                "team": 1,
+                "near": "player_capital"
+              }
+            ]
+          },
+          "choice_c": {
+            "label": "2 Logistics, 1 infantry, 1 artillery, 1 train, 5 rails",
+            "effects": [
+              {
+                "type": "spawn_unit",
+                "unit": "infantry",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "artillery",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "unit": "logistics",
+                "team": 2,
+                "near": "player_capital",
+                "type": "spawn_unit"
+              },
+              {
+                "type": "spawn_unit",
+                "unit": "logistics",
+                "team": 1,
+                "near": "player_capital"
+              },
+              {
+                "type": "grant_train",
+                "amount": 1
+              },
+              {
+                "type": "grant_rails",
+                "amount": 5
+              }
+            ]
+          },
+          "protected": false
+        }
+      ]
+    },
     "supply_offers": {
       "label": "Supply Offers (purchase shops)",
       "startable": true,

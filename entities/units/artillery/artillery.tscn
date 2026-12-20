@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://bna100ehudf6g"]
 
-[ext_resource type="Script" uid="uid://xeiu1kn70dig" path="res://entities/components/movement_comp.gd" id="1_1bh05"]
-[ext_resource type="Script" uid="uid://w4vrfvmdwcyw" path="res://entities/units/artillery/artillery.gd" id="1_for5n"]
-[ext_resource type="Script" uid="uid://cdd4aj1bpxjab" path="res://entities/components/resources_comp.gd" id="2_3dir1"]
+[ext_resource type="Script" uid="uid://dg7vxlktauhhr" path="res://entities/components/movement_comp.gd" id="1_1bh05"]
+[ext_resource type="Script" uid="uid://n6w831wl7lh1" path="res://entities/units/artillery/artillery.gd" id="1_for5n"]
+[ext_resource type="Script" uid="uid://64ac4xqki1r8" path="res://entities/components/resources_comp.gd" id="2_3dir1"]
 [ext_resource type="Shader" uid="uid://b0hwel0n5b5n3" path="res://shaders/infantry.gdshader" id="4_rabsv"]
-[ext_resource type="Script" uid="uid://edb360op18cc" path="res://entities/components/attack_comp.gd" id="5_doxku"]
+[ext_resource type="Script" uid="uid://bk55dwalmgrvd" path="res://entities/components/attack_comp.gd" id="5_doxku"]
 [ext_resource type="Texture2D" uid="uid://cxjoohfqd6h4e" path="res://assets/artillery.png" id="5_rabsv"]
-[ext_resource type="Script" uid="uid://bsdagsecf6mc4" path="res://entities/components/resupply_comp.gd" id="6_q00lq"]
+[ext_resource type="Script" uid="uid://b08d0t3i1b8qg" path="res://entities/components/resupply_comp.gd" id="6_q00lq"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xq36e"]
 shader = ExtResource("4_rabsv")

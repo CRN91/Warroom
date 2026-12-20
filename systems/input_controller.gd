@@ -13,6 +13,7 @@ var HEX = HEXGRID.new()
 var s: GameServices
 var path_line: Line2D
 var selected_unit: Node2D = null
+var attack = false
 
 func setup(services: GameServices, p_path_line: Line2D) -> void:
 	s = services
@@ -113,6 +114,8 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 				s.rail_network.plan_rail(hex)
 		KEY_T:
 			s.rail_network.commit_rail_route()
+		KEY_1:
+			attack = !attack
 		KEY_H:
 			s.ui.toggle_help()
 		KEY_F3:
@@ -163,13 +166,24 @@ func _play_selected(hex: Vector2i) -> void:
 		if _try_logistics_action(active_unit, active_hex, hex):
 			return
 
-	# Treat fogged enemies as empty ground
-	var click_as_empty: bool = clicked == null or (not clicked.visible and clicked.team != active_unit.team)
-	if click_as_empty:
-		_handle_movement_command(active_unit, hex)
+	var dist: int = HEX.axial_distance(active_hex, hex)
+
+	if attack:
+		attack = false
+		if active_unit.is_combatant() and dist <= active_unit.get_attack_range():
+			if dist > 1 and s.terrain.blocks_line_of_fire(active_hex, hex):
+				Events.notify("Line of fire blocked by a mountain.")
+			else:
+				active_unit.attack_comp.attack(clicked) # null = miss, depletes cost
+				s.ui.show_stats(active_unit)
+		else:
+			Events.notify("Target hex out of range.")
+		s.board.cull_dead()
 		return
 
-	var dist: int = HEX.axial_distance(active_hex, hex)
+	if clicked == null:
+		_handle_movement_command(active_unit, hex)
+		return
 
 	if Sides.hostile(active_unit.team, clicked.team):
 		if active_unit.is_combatant() and dist <= active_unit.get_attack_range():

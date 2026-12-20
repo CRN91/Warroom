@@ -16,6 +16,11 @@ func _ready():
 	unit = get_parent()
 
 func attack(enemy, damage_override = null):
+	if enemy == null:
+		if attack_cost > 0:
+			unit.deplete(attack_cost)
+		return false
+	
 	var dmg = damage
 	if damage_override != null:
 		dmg = damage_override
