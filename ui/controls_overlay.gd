@@ -58,10 +58,8 @@ func _ready() -> void:
 You command the green army from the map table. Each turn is one week: give your divisions their orders, then press [b]End Turn[/b].
 
 [b]•[/b] A card arrives each week — [color=#73bfff]intel[/color] informs, [color=#ffa64d]events[/color] happen, [color=#ff7373]decisions[/color] must be answered before the next turn.
-[b]•[/b] Your capital generates supplies; towns barely do. Haul stock forward with engineers and trains — units refill from [i]adjacent[/i] friendly cities, engineers and trains.
+[b]•[/b] Your capital generates supplies; towns barely do. Trains carry stock forward — units refill from [i]adjacent[/i] friendly cities, engineers and trains.
 [b]•[/b] Watch the [color=#ff7373]red arrows[/color]: every attack is telegraphed one week ahead. No arrow, no hit.
-[b]•[/b] Artillery must [b]set up (D)[/b] before it can fire. Moving packs it up.
-[b]•[/b] Divisions tire after ~12 weeks in the field — [b]Garrison[/b] them in a city to rest. If that city falls, they're lost with it.
 [b]•[/b] Retreating from contact draws withdrawal fire. Cut-off ground starves.
 
 [b]Win[/b] by taking the enemy capital — or by destroying the coalition expedition when it lands. [b]Lose[/b] your capital and the war is over."""
@@ -78,16 +76,13 @@ You command the green army from the map table. Each turn is one week: give your 
 [b]Click selected unit[/b] — cancel its orders
 [b]Right click / Esc[/b] — deselect
 [b]M / F[/b] — clear movement / clear target
-[b]D[/b] — artillery: set up / pack up
 
 [b]RAIL & SUPPLY[/b]
 [b]R[/b] — plan rail on hovered hex (engineers must be adjacent)
 [b]T[/b] — commit or extend the rail line (new lines need a train)
-Panel buttons — [b]Garrison[/b], [b]Deliver[/b], [b]Set Route[/b] (standing supply run)
 Click a rail hex with a train selected to drive it
 
 [b]OTHER[/b]
-[b]C[/b] — cycle territory overlay
 [b]H[/b] — this manual
 Click a unit's name to rename it"""
 	columns.add_child(keys)

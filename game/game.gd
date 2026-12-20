@@ -93,12 +93,6 @@ func _ready():
 	# UI -> gameplay wiring
 	ui.next_day_requested.connect(turn_manager.advance_day)
 	ui.card_choice_made.connect(card_manager.resolve_choice)
-	ui.deliver_requested.connect(board.deliver_cargo)
-	ui.shuttle_requested.connect(input_controller.begin_shuttle_pick)
-	ui.garrison_requested.connect(func(unit):
-		if board.garrison_unit(unit):
-			input_controller.deselect()
-	)
 
 	_spawn_starting_forces()
 	fow_manager.update_fow()

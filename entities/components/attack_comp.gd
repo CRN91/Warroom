@@ -65,19 +65,16 @@ func get_target(_grid = null) -> Node2D:
 	if target and (not is_instance_valid(target) or not Sides.hostile(unit.team, target.team)): target = null
 	if pending_attack and (not is_instance_valid(pending_attack) or not Sides.hostile(unit.team, pending_attack.team)): pending_attack = null
 
-	# 2. Guns that aren't set up don't fire at all
-	if not unit.can_fire(): return null
-
-	# 3. Manual attacks ordered this turn take priority
+	# 2. Manual attacks ordered this turn take priority
 	if pending_attack:
 		var t = pending_attack
 		pending_attack = null
 		return t
 
-	# 4. If we already moved (frozen), we cannot auto-attack this turn
+	# 3. If we already moved (frozen), we cannot auto-attack this turn
 	if unit.is_frozen(): return null
 
-	# 5. The locked (telegraphed) target — must still be in range and in sight
+	# 4. The locked (telegraphed) target — must still be in range and in sight
 	if target:
 		var dist = HEX.axial_distance(unit.get_hex(), target.get_hex())
 		if dist <= unit.get_attack_range():
@@ -88,9 +85,6 @@ func get_target(_grid = null) -> Node2D:
 func acquire_target(grid) -> Node2D:
 	## End-of-turn telegraph: lock the target this unit will fire at next turn.
 	## The intent arrows render it, so every attack is visible a turn ahead.
-	if not unit.can_fire():
-		target = null
-		return null
 	target = _find_enemy_in_range(grid)
 	return target
 

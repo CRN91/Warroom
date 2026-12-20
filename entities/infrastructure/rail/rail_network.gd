@@ -108,7 +108,7 @@ func _can_connect(track_a: Vector2i, track_b: Vector2i) -> bool:
 	return terrain.is_crossable(track_a, track_b)
 
 func _logistics_nearby(hex: Vector2i) -> bool:
-	"""Checks there is a """
+	## Checks there is a logistics unit on or surrounding hex
 	for h in [hex] + HEX.axial_neighbours(hex):
 		if not grid.Grid.has(h): continue
 		var p = grid.get_piece(h)
@@ -119,7 +119,7 @@ func _logistics_nearby(hex: Vector2i) -> bool:
 # ── Rail building ────────────────────────────────────────────────────────
 
 func commit_rail_route() -> void:
-	"""Builds the planned railway."""
+	## Builds the planned railway.
 	if planned_route.is_empty():
 		return
 
@@ -196,8 +196,6 @@ func _adjacent_existing_route() -> Dictionary:
 		var hex: Vector2i = endpoints[i]
 		for route_id in rail_routes:
 			var route: Array = rail_routes[route_id]
-			if route.is_empty():
-				continue
 			if _can_connect(hex, route.front()):
 				return { "route_id": route_id, "at_front_route": true, "at_front_plan": i == 1 }
 			if _can_connect(hex, route.back()):
@@ -208,13 +206,13 @@ func _adjacent_existing_route() -> Dictionary:
 # ── Rail damage & repair ──────────────────────────────────────────────────────
 
 func break_rail_at(hex: Vector2i) -> void:
-	"""Breaks a single track, preventing the train from passing through it."""
+	# Breaks a single track, preventing the train from passing through it.
 	if _set_rail_broken(hex, true):
 		Events.rail_broken.emit(hex)
 		Events.notify("Rail broken at %s." % str(hex))
 
 func repair_rail_at(hex: Vector2i, logistics_unit: Node) -> bool:
-	"""Repairs a broken rail hex. Costs REPAIR_COST from the logistics unit."""
+	# Repairs a broken rail hex. Costs REPAIR_COST from the logistics unit.
 	var track = rail_hexes.get(hex)
 	if track == null or not track["broken"]:
 		return false
@@ -243,17 +241,12 @@ func _set_rail_broken(hex: Vector2i, broken: bool) -> bool:
 	return true
 
 # ── Train deployment ──────────────────────────────────────────────────────────
-
+	
 func get_hex_route_id(hex: Vector2i) -> int:
-	if not rail_hexes.has(hex): 
-		return -1
-	return rail_hexes[hex]["route_id"]
+	return rail_hexes.get(hex, {}).get("route_id", -1)
 
 func has_train_on_route(route_id: int) -> bool:
-	if not route_trains.has(route_id): 
-		return false
-	var train = route_trains[route_id]
-	return train != null and is_instance_valid(train)
+	return is_instance_valid(route_trains.get(route_id))
 
 func can_deploy_train(hex: Vector2i) -> bool:
 	var id = get_hex_route_id(hex)
@@ -262,7 +255,7 @@ func can_deploy_train(hex: Vector2i) -> bool:
 	return not has_train_on_route(id)
 
 func deploy_train_from_stock(hex: Vector2i) -> bool:
-	"""Places a train at the start of the route going through hex"""
+	# Places a train at the start of the route going through hex
 	if player_train_stock < 1:
 		Events.notify("No trains in stock.")
 		return false
@@ -293,16 +286,12 @@ func _spawn_train_on_route(route_id: int) -> bool:
 		return false
 
 	var train = TRAIN.instantiate()
-	add_child(train, true)
+	add_child(train)
 	train.name = "Locomotive %d" % (route_id + 1)
 	train.setup_route(rail_routes[route_id], route_id, grid, self, start_hex)
 	route_trains[route_id] = train
 	# When the train is destroyed, clear its slot so the route can be reused.
-	train.tree_exiting.connect(func(): _on_train_removed(route_id))
+	train.tree_exiting.connect(func(): route_trains[route_id] = null)
 	train_created.emit(train)
 	
 	return true
-
-func _on_train_removed(route_id: int):
-	if route_trains.has(route_id):
-		route_trains[route_id] = null

@@ -36,11 +36,6 @@ func advance_day() -> void:
 	s.card_manager.check_pending(day)
 	s.enemy_ai.run_turn()
 
-	# Standing supply runs set their goals before movement resolves
-	for unit in s.board.units:
-		if is_instance_valid(unit) and unit is Logistics and unit.has_shuttle():
-			unit.process_shuttle(s.board)
-
 	var starved := _resolve_all_movement()
 
 	s.board.recent_death_hexes.clear()
@@ -53,8 +48,6 @@ func advance_day() -> void:
 	# The map table updates: paint, pockets, who's cut off — then consequences
 	s.control.weekly_update()
 	s.control.update_isolation()
-	s.board.harass_haulers()
-	s.board.tick_garrisons()
 	s.board.check_sieges()
 
 	_draw_and_show_card()

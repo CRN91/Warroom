@@ -23,7 +23,7 @@ func replenish(x):
 	resources = min(resources + x, MAX_RESC)
 
 func clock_cycle() -> bool:
-	"""Called once per day, returns true if unit starved"""
+	## Called once per day, returns true if unit starved
 	if replenish_rate > 0:
 		replenish(replenish_rate)
 		return false
@@ -31,5 +31,5 @@ func clock_cycle() -> bool:
 		return deplete(deplete_rate)
 
 func clock_cycle_depleting_only() -> bool:
-	"""Used when city under siege"""
+	## Used when city under siege
 	return deplete(deplete_rate)

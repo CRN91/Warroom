@@ -16,7 +16,6 @@ var HEX = HEXGRID.new()
 var grid: Node
 var modifiers: ModifierManager = null
 var terrain: TerrainManager = null
-var recent_deposit: Node2D = null   # last city this hauler delivered to (no auto-pull from it)
 
 func setup(p_grid: Node):
 	grid = p_grid
@@ -61,10 +60,6 @@ func move_to(hex): movement_comp.move_to(hex, grid)
 func clear_movement():
 	if movement_comp: movement_comp.clear_movement()
 	refresh_intent()
-
-func on_moved():
-	## Hook called by Movement after every successful step (artillery undeploys).
-	pass
 
 func process_movement():
 	# Explicit null check: Vector2i(0,0) is FALSY in GDScript, so `if not
@@ -118,10 +113,6 @@ func is_combatant():
 	# Infantry/Artillery override this. Other units (e.g. an armoured train)
 	# can be promoted to combatant by a card adding the "combatant" tag.
 	return "combatant" in tags
-
-func can_fire() -> bool:
-	# Artillery overrides: it must be set up (deployed) before it can shoot.
-	return true
 
 @onready var attack_comp = get_node_or_null("Attack")
 
@@ -202,19 +193,12 @@ const SURVIVAL_MILESTONES := [[14, 5], [28, 2]]   # [weeks survived, +max suppli
 const KILL_MILESTONES := [[3, 2], [5, 2]]         # [kills, +damage] (rescaled for the 20-dmg era)
 const SUPPLY_STREAK_WEEKS := 10                   # weeks without resupply -> −1 drain
 
-# Rotation: a division can hold the field ~12 weeks before fatigue sets in.
-# Resting = garrisoning inside a friendly city for 6 weeks (see Board).
-const DEPLOYMENT_WEEKS := 12
-const FATIGUE_STAGES := [[13, 0.9], [17, 0.8], [21, 0.7]]   # [week, attack multiplier]
-
 var kills: int = 0
 var weeks_survived: int = 0
 var weeks_since_resupply: int = 0
-var weeks_deployed: int = 0
 var cut_off: bool = false          # set by ControlMap: no painted path home
 var _survival_rank: int = 0
 var _kill_rank: int = 0
-var _fatigue_stage: int = 0
 var _drain_improved: bool = false
 
 func record_kill() -> void:
@@ -228,36 +212,6 @@ func record_kill() -> void:
 
 func mark_resupplied() -> void:
 	weeks_since_resupply = 0
-
-# ── Rotation / fatigue ────────────────────────────────────────────────────────
-
-func _check_fatigue() -> void:
-	var stage := 0
-	for i in range(FATIGUE_STAGES.size()):
-		if weeks_deployed >= FATIGUE_STAGES[i][0]:
-			stage = i + 1
-	if stage == _fatigue_stage:
-		return
-	_fatigue_stage = stage
-	if modifiers:
-		if stage == 0:
-			modifiers.remove_modifier("fatigue_%d" % get_instance_id())
-		else:
-			modifiers.add_modifier({
-				"id": "fatigue_%d" % get_instance_id(), "stat": "attack",
-				"op": "mul", "value": FATIGUE_STAGES[stage - 1][1],
-				"scope": "unit:%d" % get_instance_id(), "source": "fatigue",
-			})
-	if team == 1 and stage > 0:
-		Events.notify("%s is worn out (%d weeks in the field) — attack ×%.1f." % [name, weeks_deployed, FATIGUE_STAGES[stage - 1][1]])
-	if stage >= FATIGUE_STAGES.size():
-		Events.unit_exhausted.emit(self)
-
-func reset_deployment() -> void:
-	weeks_deployed = 0
-	_fatigue_stage = 0
-	if modifiers:
-		modifiers.remove_modifier("fatigue_%d" % get_instance_id())
 
 func _check_service_milestones() -> void:
 	while _survival_rank < SURVIVAL_MILESTONES.size() and weeks_survived >= SURVIVAL_MILESTONES[_survival_rank][0]:
@@ -303,17 +257,6 @@ func service_meters() -> Array:
 		meters.append({ "id": "drain", "color": Color(0.95, 0.85, 0.35), "value": 1, "max": 1,
 			"tip": "Drain %d/wk — lives off the land" % resource_comp.deplete_rate })
 
-	# Deployment clock: how much field time is left before fatigue
-	if is_combatant():
-		var tip: String
-		if _fatigue_stage > 0:
-			tip = "FATIGUED — %d weeks deployed, attack ×%.1f. Garrison in a city to rest (6 wks)." % [weeks_deployed, FATIGUE_STAGES[_fatigue_stage - 1][1]]
-		else:
-			tip = "Deployed %d/%d weeks — fatigue sets in past %d. Garrison in a city to rest." % [weeks_deployed, DEPLOYMENT_WEEKS, DEPLOYMENT_WEEKS]
-		meters.append({ "id": "deployment",
-			"color": Color(0.95, 0.45, 0.25) if _fatigue_stage > 0 else Color(0.75, 0.6, 0.9),
-			"value": mini(weeks_deployed, DEPLOYMENT_WEEKS), "max": DEPLOYMENT_WEEKS, "tip": tip })
-
 	return meters
 
 # ── Daily tick ────────────────────────────────────────────────────────────────
@@ -321,9 +264,6 @@ func service_meters() -> Array:
 func next_day() -> bool:
 	weeks_survived += 1
 	weeks_since_resupply += 1
-	if is_combatant():
-		weeks_deployed += 1
-		_check_fatigue()
 	_check_service_milestones()
 	var starved = resource_comp.clock_cycle()
 	update_ui()
@@ -371,14 +311,9 @@ func status() -> String:
 		get_hex(), name, get_resources(), get_max_resources(), extras
 	]
 
-# ── Selection highlight ───────────────────────────────────────────────────────
+# ── Overlay scale ─────────────────────────────────────────────────────────────
 
-var is_selected: bool = false
 var _hex_unit: float = 0.0
-
-func set_selected(v: bool) -> void:
-	is_selected = v
-	queue_redraw()
 
 func _hex_metric() -> float:
 	## Distance between adjacent hex centres. EVERY drawn overlay (arrows,
@@ -393,9 +328,6 @@ func _hex_metric() -> float:
 					break
 	return _hex_unit if _hex_unit > 0.0 else 500.0
 
-func _selection_radius() -> float:
-	return _hex_metric() * 0.45
-
 # ── Visual Intent (Telegraphing) ──────────────────────────────────────────────
 
 var _next_move_hex = null
@@ -407,7 +339,7 @@ func refresh_intent():
 	_target_piece = null
 	_resupply_piece = null
 
-	# Off the board (garrisoned, mid-spawn): no hex, no intents to draw.
+	# Off the board (mid-spawn): no hex, no intents to draw.
 	if get_hex() == null or not is_instance_valid(grid):
 		queue_redraw()
 		return
@@ -477,9 +409,6 @@ func _draw():
 	var inv := 1.0 / maxf(scale.x, 0.001)
 	var h := _hex_metric() * inv
 	var thickness := h * 0.055
-
-	if is_selected:
-		draw_arc(Vector2.ZERO, _selection_radius() * inv, 0, TAU, 48, Color(1.0, 0.95, 0.4, 0.9), h * 0.025)
 
 	# Cut off from home territory: red warning above the unit
 	if cut_off and not (self is City):

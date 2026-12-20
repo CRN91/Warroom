@@ -1026,24 +1026,6 @@
           ]
         },
         {
-          "id": "event_deserters",
-          "type": "event",
-          "text": "A division left too long in the line has begun to bleed men. Sentries report boots in the night, walking the wrong way.",
-          "protected": false,
-          "trigger": {
-            "event": "unit_exhausted",
-            "once": true,
-            "position": "soon"
-          },
-          "effects": [
-            {
-              "type": "drain_resources",
-              "scope": "combatant",
-              "amount": 20
-            }
-          ]
-        },
-        {
           "id": "event_armed_rebels",
           "type": "event",
           "text": "Armed townsfolk strike back for what was taken from them — supply caches raided, a rail line cut in the night.",

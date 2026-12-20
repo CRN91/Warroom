@@ -67,7 +67,7 @@ func _build_tileset() -> void:
 	highlight_layer.tile_set = ts
 
 func make_grid_axial(shortest_width = 4):
-	"""Creates a hexagonal board of the given radius."""
+	# Creates a hexagonal board of the given radius.
 	var grid_list = HEX.cube_spiral(Vector3i(0, 0, 0), shortest_width)
 
 	for i in grid_list:
@@ -115,9 +115,9 @@ func disable_hex(hex):
 		astar.set_point_disabled(hex_to_id[hex], true)
 
 func sync_pathing(passable := []) -> void:
-	"""Recomputes which A* points are blocked. Pass a `passable` list of hexes
-	to treat as open even if occupied (used to path through friendly traffic).
-	Call with no arguments afterwards to restore true collisions."""
+	# Recomputes which A* points are blocked. Pass a `passable` list of hexes
+	# to treat as open even if occupied (used to path through friendly traffic).
+	# Call with no arguments afterwards to restore true collisions.
 	for hex in Grid.keys():
 		var blocked = get_piece(hex) != null
 		if terrain and terrain.is_mountain(hex):
@@ -127,13 +127,13 @@ func sync_pathing(passable := []) -> void:
 		astar.set_point_disabled(hex_to_id[hex], blocked)
 
 func get_hex_path(start_hex: Vector2i, end_hex: Vector2i) -> PackedVector2Array:
-	"""Path as world positions (for drawing lines)."""
+	# Path as world positions (for drawing lines).
 	if not hex_to_id.has(start_hex) or not hex_to_id.has(end_hex):
 		return PackedVector2Array()
 	return astar.get_point_path(hex_to_id[start_hex], hex_to_id[end_hex])
 
 func get_map_path(start_hex: Vector2i, end_hex: Vector2i) -> Array[Vector2i]:
-	"""Path as hex coordinates (for actually moving)."""
+	# Path as hex coordinates (for actually moving).
 	if not hex_to_id.has(start_hex) or not hex_to_id.has(end_hex):
 		return []
 	var hex_path: Array[Vector2i] = []

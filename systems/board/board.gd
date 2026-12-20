@@ -49,11 +49,6 @@ const NAME_CORPS := {
 
 var s: GameServices
 
-# city -> Array of { "unit": Node2D, "weeks": int } resting inside it
-var garrisons: Dictionary = {}
-const REST_WEEKS := 6
-const ENGINEER_RESERVE := 20
-const HARASSMENT := 20          # weekly partisan toll on haulers in hostile paint
 const SURRENDER_WEEKS := 3      # cut off + empty for this long -> the city yields
 
 func setup(services: GameServices) -> void:
@@ -109,8 +104,8 @@ func add_city(city_name: String, hex: Vector2i, team: int, capital: bool = false
 	city.is_capital = capital
 
 	# Hub-and-spoke economy: the CAPITAL is the engine. Towns trickle — they're
-	# forward tanks that only matter when stock is HAULED to them (engineers
-	# delivering, trains automating the run).
+	# forward tanks that only matter when stock is HAULED to them (trains
+	# automating the run).
 	if capital:
 		city.resource_comp.replenish_rate = 80
 	else:
@@ -283,78 +278,7 @@ func _free_hex_near(center: Vector2i):
 		return adj
 	return null
 
-# ── Garrison rest (rotation) ──────────────────────────────────────────────────
-
-func garrison_unit(unit: Node2D) -> bool:
-	## Sends a worn division into an adjacent friendly city to rest for
-	## REST_WEEKS. Off the board, safe — unless the city falls, then it's lost.
-	var city := _adjacent_friendly_city(unit)
-	if city == null:
-		Events.notify("No adjacent friendly city to rest in.")
-		return false
-
-	# Clear orders FIRST — these refresh intent arrows, which need a valid
-	# hex. Only then take the unit off the board.
-	unit.clear_movement()
-	unit.set_attack_target(null)
-	var hex = unit.get_hex()
-	if hex != null and s.grid.Grid.has(hex):
-		s.grid.set_piece(hex, null)
-		s.grid.enable_hex(hex)
-	unit.movement_comp.hex = null
-	unit.visible = false
-	units.erase(unit)
-
-	if not garrisons.has(city):
-		garrisons[city] = []
-	garrisons[city].append({ "unit": unit, "weeks": REST_WEEKS })
-	if unit.team == 1:
-		Events.notify("%s stands down in %s (%d weeks)." % [unit.name, city.name, REST_WEEKS])
-	s.fow.update_fow()
-	return true
-
-func tick_garrisons() -> void:
-	for city in garrisons.keys():
-		if not is_instance_valid(city):
-			garrisons.erase(city)
-			continue
-		var entries: Array = garrisons[city]
-		for i in range(entries.size() - 1, -1, -1):
-			entries[i]["weeks"] -= 1
-			if entries[i]["weeks"] <= 0:
-				if _redeploy(entries[i]["unit"], city):
-					entries.remove_at(i)
-				else:
-					entries[i]["weeks"] = 1   # no room yet — try again next week
-		if entries.is_empty():
-			garrisons.erase(city)
-
-func _redeploy(unit: Node2D, city: Node2D) -> bool:
-	var hex = _free_hex_near(city.get_hex())
-	if hex == null or not is_instance_valid(unit):
-		return hex != null
-	units.append(unit)
-	unit.visible = true
-	unit.move_to(hex)
-	unit.reset_deployment()
-	unit.unfreeze()
-	# Refit from the city's actual stores — rest costs the economy
-	var need: int = unit.get_max_resources() - unit.get_resources()
-	var take: int = mini(need, city.get_resources())
-	if take > 0:
-		city.deplete(take)
-		unit.replenish(take)
-		unit.mark_resupplied()
-	if unit.team == 1:
-		Events.notify("%s returns to the field, rested." % unit.name)
-	s.fow.update_fow()
-	return true
-
-func garrisoned_in(city: Node2D) -> Array:
-	return garrisons.get(city, [])
-
 func _on_city_changed_hands(city: Node2D, _by_team: int, _prev: int) -> void:
-	_lose_garrison(city, "fall")
 	# Nobody keeps shelling a city that just joined their side: clear every
 	# stale lock on it the moment it flips (combat cleanup also does this,
 	# but clearing at the source keeps intent arrows honest immediately).
@@ -377,75 +301,6 @@ func scrub_grid() -> void:
 			s.grid.Grid[hex]["Piece"] = null
 			s.grid.enable_hex(hex)
 			push_warning("Board: cleared ghost piece at %s" % str(hex))
-
-func _lose_garrison(city: Node2D, _why: String) -> void:
-	if not garrisons.has(city):
-		return
-	for entry in garrisons[city]:
-		var u = entry["unit"]
-		if is_instance_valid(u):
-			Events.report("%s was lost in the fall of %s." % [u.name, city.name])
-			u.queue_free()
-	garrisons.erase(city)
-
-func _adjacent_friendly_city(unit: Node2D) -> Node2D:
-	var hex = unit.get_hex()
-	if hex == null: return null
-	for adj in HEX.axial_neighbours(hex):
-		if not s.grid.Grid.has(adj): continue
-		var p = s.grid.get_piece(adj)
-		if p is City and p.team == unit.team:
-			return p
-	return null
-
-# ── Hauling & harassment ──────────────────────────────────────────────────────
-
-func deliver_cargo(unit: Node2D) -> void:
-	## Engineers unload everything above their reserve into an adjacent
-	## friendly city. The explicit half of the supply line (trains automate it).
-	var city := _adjacent_friendly_city(unit)
-	if city == null:
-		Events.notify("No adjacent friendly city to deliver to.")
-		return
-	var deposit: int = mini(unit.get_resources() - ENGINEER_RESERVE,
-		city.get_max_resources() - city.get_resources())
-	if deposit <= 0:
-		Events.notify("Nothing to deliver (or %s is full)." % city.name)
-		return
-	unit.deplete(deposit)
-	city.replenish(deposit)
-	unit.recent_deposit = city   # don't auto-pull this delivery straight back out
-	if unit.team == 1:
-		Events.notify("%s delivered %d supplies to %s." % [unit.name, deposit, city.name])
-
-func harass_haulers() -> void:
-	## Partisans bleed supply convoys that end the week on hostile paint, or
-	## near a holdout enemy city behind the line. Friendly paint is safe;
-	## no-man's-land is clean — its danger is the guns pointing at it.
-	for unit in units:
-		if not is_instance_valid(unit): continue
-		var sup = unit.get_node_or_null("Resupply")
-		if sup == null or sup.supplier_rank < 2: continue   # only haulers
-		var hex = unit.get_hex()
-		if hex == null: continue
-
-		var hostile_ground: bool = s.control.is_hostile_ground(hex, unit.team)
-		if not hostile_ground and not _near_holdout_city(hex, unit.team):
-			continue
-		var loss: int = mini(HARASSMENT, unit.get_resources() - 1)
-		if loss > 0:
-			unit.deplete(loss)
-			if unit.team == 1:
-				Events.report("Partisans harassed %s — %d supplies lost." % [unit.name, loss])
-
-func _near_holdout_city(hex, team: int) -> bool:
-	for c in cities:
-		if not is_instance_valid(c): continue
-		if not Sides.hostile(team, c.team): continue
-		if not c.cut_off: continue
-		if HEX.axial_distance(hex, c.get_hex()) <= 2:
-			return true
-	return false
 
 # ── Sieges ────────────────────────────────────────────────────────────────────
 
@@ -522,13 +377,11 @@ func kill(dead_piece: Node2D) -> void:
 
 	if dead_piece in cities:
 		cities.erase(dead_piece)
-		_lose_garrison(dead_piece, "destruction")
 		if dead_piece.is_capital:
 			Events.game_over.emit(dead_piece.team == 1, "%s has fallen. The war is over." % dead_piece.name)
 	else:
 		units.erase(dead_piece)
 		trains.erase(dead_piece)
 
-	s.modifiers.remove_modifier("fatigue_%d" % dead_piece.get_instance_id())
 	Events.unit_died.emit(dead_piece)
 	dead_piece.queue_free()

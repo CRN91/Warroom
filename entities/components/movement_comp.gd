@@ -15,7 +15,7 @@ func _ready():
 # ── Moving Hex ────────────────────────────────────────────────────────────────
 
 func set_hex(new_hex, grid):
-	"""Places the piece on new_hex and updates the grid references."""
+	## Places the piece on new_hex and updates the grid references.
 	grid.set_piece(new_hex, piece)
 	if hex != null:
 		grid.set_piece(hex)        # clear the old cell
@@ -23,7 +23,7 @@ func set_hex(new_hex, grid):
 	piece.position = grid.get_hex_pos(new_hex)
 
 func force_hex(new_hex, grid):
-	"""Sets hex, bypassing adjacency checks (trains, teleports)."""
+	## Sets hex, bypassing adjacency checks (trains, teleports).
 	if hex != null:
 		grid.set_piece(hex)
 	hex = new_hex
@@ -31,8 +31,8 @@ func force_hex(new_hex, grid):
 	piece.position = grid.get_hex_pos(new_hex)
 
 func move_to(new_hex, grid) -> bool:
-	"""One-step move. Initial placement is free; afterwards a move must be to an
-	adjacent empty hex and spends the piece's daily action (freeze)."""
+	## One-step move. Initial placement is free; afterwards a move must be to an
+	## adjacent empty hex and spends the piece's daily action (freeze).
 	if not grid.Grid.has(new_hex):
 		return false
 
@@ -54,8 +54,6 @@ func move_to(new_hex, grid) -> bool:
 	grid.disable_hex(new_hex)
 	set_hex(new_hex, grid)
 	piece.freeze()
-	if piece.has_method("on_moved"):
-		piece.on_moved()   # artillery packs up, etc.
 	_withdrawal_fire(old_hex, new_hex, grid)
 	return true
 
@@ -67,7 +65,6 @@ func _withdrawal_fire(old_hex, new_hex, grid) -> void:
 		var e = grid.get_piece(adj)
 		if e == null or not Sides.hostile(piece.team, e.team): continue
 		if not (e.has_method("is_combatant") and e.is_combatant()): continue
-		if not e.can_fire(): continue                               # packed-up guns can't snipe
 		if HEX.axial_distance(e.get_hex(), new_hex) <= 1: continue  # still in contact — no shot
 
 		var dmg = int(round(e.get_damage() * 0.5))
@@ -100,7 +97,7 @@ func clear_movement():
 	_held_turns = 0
 
 func process_movement(grid):
-	"""Walks one step along the manual path, or one step toward the auto-goal."""
+	## Walks one step along the manual path, or one step toward the auto-goal.
 	if path.size() > 0:
 		_manual_pathing(grid)
 	elif goal != null:
