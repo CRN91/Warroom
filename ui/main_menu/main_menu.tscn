@@ -1,28 +1,26 @@
 [gd_scene format=3 uid="uid://c8vi2am3s67xx"]
 
 [ext_resource type="Script" path="res://ui/main_menu/main_menu.gd" id="1_menu"]
-[ext_resource type="Theme" path="res://ui/warroom_theme.tres" id="2_theme"]
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=778283610]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("2_theme")
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1752148647]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.16, 0.17, 0.19, 1)
+color = Color(0.29219002, 0.29219005, 0.29219002, 1)
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1391832735]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,105 +28,49 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(280, 0)
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=129533981]
 layout_mode = 2
-theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Title" type="Label" parent="CenterContainer/VBoxContainer" unique_id=2005336614]
 layout_mode = 2
 theme_override_font_sizes/font_size = 72
 text = "WARROOM"
+
+[node name="Subtitle" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1596974487]
+layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="CenterContainer/VBoxContainer"]
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-text = "Tactical War Table"
-horizontal_alignment = 1
-
-[node name="Spacer" type="Control" parent="CenterContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 60)
+[node name="Spacer" type="Control" parent="CenterContainer/VBoxContainer" unique_id=1889364823]
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 
-[node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1025687218]
 layout_mode = 2
 text = "New Game"
 
-[node name="ContinueGameButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="ContinueGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1464853192]
 layout_mode = 2
-disabled = true
-tooltip_text = "Save/load not implemented yet"
 text = "Continue"
 
-[node name="ControlsButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="ControlsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=213181341]
 layout_mode = 2
 text = "Controls"
 
-[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=318566585]
 layout_mode = 2
 text = "Quit"
 
-[node name="VersionLabel" type="Label" parent="."]
-modulate = Color(1, 1, 1, 0.5)
+[node name="VersionLabel" type="Label" parent="." unique_id=830079105]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = -26.0
-offset_right = 200.0
-offset_bottom = -6.0
+offset_top = -23.0
+offset_right = 40.0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 12
-text = "v0.1"
+theme_override_font_sizes/font_size = 10
+text = "Version 0"
 vertical_alignment = 2
 
-[node name="ControlsPopup" type="CenterContainer" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Panel" type="PanelContainer" parent="ControlsPopup"]
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="ControlsPopup/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="ControlsPopup/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Controls"
-horizontal_alignment = 1
-
-[node name="Sep" type="HSeparator" parent="ControlsPopup/Panel/VBox"]
-layout_mode = 2
-
-[node name="Body" type="Label" parent="ControlsPopup/Panel/VBox"]
-layout_mode = 2
-text = "Left Click — Select unit / issue move or attack order
-Shift + Click — Add exact movement waypoints
-Click Selected Unit — Cancel orders (click again to deselect)
-Right Click / Esc — Deselect / cancel Fire Mode or rail plan
-1 — Toggle Fire Mode (target any hex in range, even blind through fog!)
-M / F — Clear movement / clear attack target
-R — Plan rail on hovered hex (Engineers must be nearby)
-T — Commit or extend planned rail line
-F3 — Debug overlay"
-autowrap_mode = 3
-
-[node name="CloseButton" type="Button" parent="ControlsPopup/Panel/VBox"]
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Close"
-
 [connection signal="pressed" from="CenterContainer/VBoxContainer/NewGameButton" to="." method="_on_new_game_button_pressed"]
-[connection signal="pressed" from="CenterContainer/VBoxContainer/ControlsButton" to="." method="_on_controls_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]
-[connection signal="pressed" from="ControlsPopup/Panel/VBox/CloseButton" to="." method="_on_close_controls_pressed"]

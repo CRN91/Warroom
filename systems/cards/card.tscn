@@ -14,20 +14,15 @@ corner_radius_bottom_left = 6
 shadow_color = Color(0, 0, 0, 0.4)
 shadow_size = 8
 
-[node name="CardUI" type="Panel"]
-custom_minimum_size = Vector2(340, 420)
+[node name="CardUI" type="PanelContainer"]
+custom_minimum_size = Vector2(340, 260)
 offset_right = 340.0
-offset_bottom = 420.0
+offset_bottom = 260.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 script = ExtResource("1_tnk7f")
 
 [node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 16

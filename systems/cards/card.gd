@@ -1,4 +1,4 @@
-extends Panel
+extends PanelContainer
 class_name CardUI
 
 ## Displays the daily card (Reigns-style):
