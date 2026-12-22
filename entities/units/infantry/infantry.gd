@@ -1,8 +1,9 @@
 extends Unit
 class_name Infantry
 
-func _ready():
-	$Sprite2D.material.set_shader_parameter("new_color", Color(0.126, 0.207, 0.065, 1.0))
+func _ready() -> void:
+	_apply_team_shade()
 	update_ui()
 
-func is_combatant(): return true
+func is_combatant() -> bool:
+	return true

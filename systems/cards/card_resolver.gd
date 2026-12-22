@@ -1,22 +1,9 @@
-extends Node
+extends RefCounted
 class_name CardResolver
 
-# ──────────────────────────────────────────────────────────────────────────────
-# CardResolver
-# ──────────────────────────────────────────────────────────────────────────────
-# Turns a card's `effects` array into actual changes in the game.
-# Called when an intel/event card is drawn, and when a decision choice is made.
-#
-# Everything is routed through the GameServices bundle:
-#   s.modifiers     (ModifierManager)   — buffs/debuffs
-#   s.weather       (WeatherManager)    — weather fronts
-#   s.card_manager  (CardManager)       — deck edits + scheduling
-#   s.board         (Board)             — spawns / transforms / resources
-#   s.rail_network / s.terrain          — stock grants
-#
-# To add a new declarative effect, add a `match` case. To add a one-off bespoke
-# effect, use { "type": "script", "fn": "..." } and write it in card_scripts.gd.
-# ──────────────────────────────────────────────────────────────────────────────
+## Applies a card's JSON `effects` array to the game through GameServices.
+## For bespoke one-off story logic, use `{ "type": "script", "fn": "..." }`
+## and implement the function in card_scripts.gd.
 
 var s: GameServices
 
@@ -24,121 +11,112 @@ func setup(services: GameServices) -> void:
 	s = services
 
 func resolve(effects: Array) -> void:
-	for effect in effects:
+	for effect: Dictionary in effects:
 		_resolve_one(effect)
 
 func _resolve_one(effect: Dictionary) -> void:
-	var cm := s.card_manager
-	match effect.get("type", ""):
-
-		# ── Story flags ──────────────────────────────────────────────────────
+	var cm: CardManager = s.card_manager
+	match str(effect.get("type", "")):
+		# Story flags
 		"set_state", "game_state":
 			s.board.state[effect["key"]] = effect["value"]
 
-		# ── Modifiers (the main event) ───────────────────────────────────────
+		# Modifiers
 		"add_modifier":
 			s.modifiers.add_modifier(effect)
 		"remove_modifier":
-			s.modifiers.remove_modifier(effect["id"])
+			s.modifiers.remove_modifier(str(effect["id"]))
 		"remove_modifiers_by_tag":
-			s.modifiers.remove_by_tag(effect["tag"])
+			s.modifiers.remove_by_tag(str(effect["tag"]))
 
-		# ── Weather (clears the previous front, applies a bundle) ────────────
+		# Weather
 		"set_weather":
-			s.weather.set_weather(effect.get("name", "clear"), effect.get("modifiers", []))
+			s.weather.set_weather(str(effect.get("name", "clear")), effect.get("modifiers", []))
 
-		# ── Deck editing ─────────────────────────────────────────────────────
+		# Deck editing
 		"inject_cards":
-			var position: String = effect.get("position", "random")
+			var pos: String = str(effect.get("position", "random"))
 			var delay: int = int(effect.get("after_days", 0))
-			for id in effect.get("ids", []):
+			for id: String in effect.get("ids", []):
 				if delay > 0:
-					cm.schedule_card(id, delay, position)
+					cm.schedule_card(id, delay, pos)
 				else:
-					var card = cm.card_library.get_card(id)
-					if card:
-						cm.deck.inject(card, position)
+					cm.inject_card(cm.get_card(id), pos)
 		"remove_cards":
-			for id in effect["ids"]:
-				cm.deck.remove_by_id(id)
+			for id: String in effect.get("ids", []):
+				cm.remove_card_by_id(id)
 		"add_set":
-			var pos: String = effect.get("position", "random")
-			for id in cm.card_library.get_set_card_ids(effect["set"]):
-				var card: Dictionary = cm.card_library.get_card(id)
-				if not card.is_empty():
-					cm.deck.inject(card, pos)
+			var pos: String = str(effect.get("position", "random"))
+			for id: String in cm.get_set_card_ids(str(effect["set"])):
+				cm.inject_card(cm.get_card(id), pos)
 		"remove_set":
-			for id in cm.card_library.get_set_card_ids(effect["set"]):
-				cm.deck.remove_by_id(id)
+			for id: String in cm.get_set_card_ids(str(effect["set"])):
+				cm.remove_card_by_id(id)
 
-		# ── Scheduling (things that happen N days later) ─────────────────────
+		# Scheduling
 		"delayed_card":
-			cm.schedule_card(effect["id"], effect["after_days"], effect.get("position", "soon"))
+			cm.schedule_card(str(effect["id"]), int(effect["after_days"]), str(effect.get("position", "soon")))
 		"delayed_effect":
-			cm.schedule_effect(effect["effect"], effect["after_days"])
+			cm.schedule_effect(effect["effect"], int(effect["after_days"]))
 		"restore_state":
 			cm.schedule_effect(
 				{ "type": "set_state", "key": effect["key"], "value": effect["value"] },
-				effect["after_days"]
+				int(effect["after_days"])
 			)
 
-		# ── Reconnaissance ───────────────────────────────────────────────────
+		# Recon
 		"reveal_area":
-			# Lifts fog around a point until next turn (photography flights).
-			# { "type": "reveal_area", "near": "enemy_capital", "radius": 3 }
-			var center = s.board.resolve_center(effect.get("near", "enemy_capital"))
+			var center: Variant = s.board.resolve_center(effect.get("near", "enemy_capital"))
 			if center != null:
 				var hexes: Array = s.board.HEX.axial_radius(center, int(effect.get("radius", 2)))
 				hexes.append(center)
 				s.fow.reveal_hexes(hexes)
 
-		# ── Board changes ────────────────────────────────────────────────────
+		# Board changes
 		"spawn_unit":
 			s.board.spawn_unit(effect)
 		"transform_unit":
 			s.board.transform_units(effect)
 		"grant_resources":
-			for p in _select(effect):
+			for p: Unit in _select(effect):
 				p.replenish(int(effect.get("amount", 0)))
 		"drain_resources":
-			for p in _select(effect):
+			for p: Unit in _select(effect):
 				p.deplete(int(effect.get("amount", 0)))
 
-		# ── Stock grants ─────────────────────────────────────────────────────
-		"grant_rails":   s.rail_network.player_rail_stock  += int(effect.get("amount", 0))
+		# Stock grants
+		"grant_rails":   s.rail_network.player_rail_stock += int(effect.get("amount", 0))
 		"grant_train":   s.rail_network.player_train_stock += int(effect.get("amount", 0))
-		"grant_bridges": s.terrain.bridge_stock             += int(effect.get("amount", 0))
-		"grant_tunnels": s.terrain.tunnel_stock             += int(effect.get("amount", 0))
+		"grant_tunnels": s.terrain.tunnel_stock += int(effect.get("amount", 0))
+		"grant_bridges": pass   # bridges were removed; keep as no-op for JSON compatibility
 
-		# ── Weighted randomness ──────────────────────────────────────────────
-		# { "type": "random", "outcomes": [
-		#     { "weight": 80, "effects": [...] },
-		#     { "weight": 18, "text": "toast on roll", "effects": [...] },
-		#     { "weight": 2,  "effects": [...] } ] }
-		# Picks ONE outcome by weight and resolves its effects — branch the
-		# story 80/18/2 by putting inject_cards/delayed_card inside outcomes.
+		# Weighted random outcome
 		"random":
-			var outcomes: Array = effect.get("outcomes", [])
-			var total := 0.0
-			for o in outcomes:
-				total += maxf(0.0, float(o.get("weight", 1)))
-			if total > 0.0:
-				var roll := randf() * total
-				for o in outcomes:
-					roll -= maxf(0.0, float(o.get("weight", 1)))
-					if roll <= 0.0:
-						if str(o.get("text", "")) != "":
-							Events.notify(str(o["text"]))
-						resolve(o.get("effects", []))
-						break
+			_resolve_random(effect.get("outcomes", []))
 
-		# ── Arbitrary scripted effect ────────────────────────────────────────
+		# Custom GDScript hook
 		"script":
-			cm.card_scripts.run(effect.get("fn", ""), effect)
+			cm.card_scripts.run(str(effect.get("fn", "")), effect)
 
 		_:
 			push_warning("CardResolver: unknown effect type '%s'" % str(effect.get("type", "")))
 
+func _resolve_random(outcomes: Array) -> void:
+	var total: float = 0.0
+	for o: Dictionary in outcomes:
+		total += maxf(0.0, float(o.get("weight", 1)))
+	if total <= 0.0:
+		return
+	var roll: float = randf() * total
+	for o: Dictionary in outcomes:
+		roll -= maxf(0.0, float(o.get("weight", 1)))
+		if roll <= 0.0:
+			var msg: String = str(o.get("text", ""))
+			if msg != "":
+				Events.notify(msg)
+			resolve(o.get("effects", []))
+			return
+
 func _select(effect: Dictionary) -> Array:
-	var scope: String = effect.get("scope", effect.get("selector", "all"))
+	var scope: String = str(effect.get("scope", effect.get("selector", "all")))
 	return s.modifiers.select_pieces(s.board.units, s.board.cities, scope)

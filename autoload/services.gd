@@ -1,18 +1,14 @@
 class_name GameServices
 extends RefCounted
 
-## Typed reference bundle, built once by Game.gd and handed to each system.
-##
-## This replaces the old pattern of passing the whole `game` node around and
-## reaching through it (`game.modifiers`, `game.rail_network`, ...). Systems
-## receive this object and use only the fields they need; units and components
-## get individual fields injected instead (see Board.register_unit).
+## Single typed bundle built once by Game._ready() and passed to each system
+## via setup(s). Keeps references explicit without every manager reaching into Game.
 
-var grid: Node2D
-var board: Node2D                     # Board: units/cities/trains + spawning
-var turn: Node                        # TurnManager: day counter + pipeline
-var control: ControlMap               # line of control / territory paint
-var input: Node2D                     # InputController (for UI-triggered modes)
+var grid: HexGrid
+var board: Board
+var turn: TurnManager
+var control: ControlMap
+var input: InputController
 var modifiers: ModifierManager
 var weather: WeatherManager
 var terrain: TerrainManager

@@ -1,24 +1,21 @@
 extends Node2D
 class_name Game
 
-## Composition root. Builds the GameServices bundle, wires the systems
-## together, and lays out the starting scenario. All gameplay logic lives in
-## the subsystems:
-##
-##   Board           — pieces on the map: spawning, purchasing, death
-##   TurnManager     — day counter + end-of-turn pipeline
-##   InputController — selection, orders, rail keys, path preview
-##   WeatherManager  — calendar, seasons, weather modifier lifecycle
-##   CardManager     — deck, draws, triggers, scheduling
-##   ModifierManager — every active buff/debuff, queried by stat
-##   RailNetwork     — rail routes + trains
-##   TerrainManager  — mountains, rivers, bridges, tunnels
-##   FOWManager      — fog of war
-##   EnemyAI         — opposing commander
-##   UIManager       — panels, top bar, toasts, cards
-##   Events (autoload) — global signal bus
+## Composition root: builds GameServices, wires every subsystem together,
+## generates mountains + towns, and spawns the starting forces.
 
-@onready var grid = %Grid
+const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
+
+const PLAYER_CAPITAL_HEX := Vector2i(0, 3)
+const ENEMY_CAPITAL_HEX := Vector2i(0, -3)
+const ENEMY_STARTING_UNITS := {
+	"infantry_a": Vector2i(1, -3),
+	"infantry_b": Vector2i(-1, -2),
+	"artillery":  Vector2i(0, -2),
+}
+const TOWN_NAMES := ["Brennfeld", "Kaltenmoor", "Severin", "Ostbruck", "Witmark", "Lindenhal"]
+
+@onready var grid: HexGrid = %Grid
 @onready var ui: UIManager = $UI
 @onready var path_line: Line2D = $PathLine
 @onready var card_manager: CardManager = $CardManager
@@ -33,25 +30,10 @@ class_name Game
 @onready var input_controller: InputController = $InputController
 @onready var control_map: ControlMap = $ControlMap
 
-const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
 var HEX = HEXGRID.new()
+var town_hexes: Array[Vector2i] = []
 
-const PLAYER_CAPITAL_HEX := Vector2i(0, 3)
-const ENEMY_CAPITAL_HEX := Vector2i(0, -3)
-const STARTING_UNIT_HEXES := {
-	"player_infantry_a": Vector2i(2, 1),
-	"player_infantry_b": Vector2i(-2, 3),
-	"player_artillery": Vector2i(0, 2),
-	"player_logistics": Vector2i(1, 2),
-	"enemy_infantry_a": Vector2i(1, -3),
-	"enemy_infantry_b": Vector2i(-1, -2),
-	"enemy_artillery": Vector2i(0, -2),
-}
-const TOWN_NAMES := ["Brennfeld", "Kaltenmoor", "Severin", "Ostbruck", "Witmark", "Lindenhal"]
-
-var town_hexes: Array = []
-
-func _ready():
+func _ready() -> void:
 	var s := GameServices.new()
 	s.grid = grid
 	s.board = board
@@ -70,16 +52,15 @@ func _ready():
 	# World generation
 	terrain_manager.setup(grid)
 	grid.terrain = terrain_manager
-	town_hexes = _pick_town_hexes(1 + randi() % 3)   # 1–3 neutral towns per run
+	town_hexes = _pick_town_hexes(randi_range(1, 3))
 	terrain_manager.generate({
 		"capital_hexes": [PLAYER_CAPITAL_HEX, ENEMY_CAPITAL_HEX],
 		"city_hexes": town_hexes,
-		"occupied": STARTING_UNIT_HEXES.values(),
-		"bridges": 1,   # exactly one pre-built crossing per run
+		"occupied": ENEMY_STARTING_UNITS.values(),
 	})
 	rail_network.setup(grid, terrain_manager)
 
-	# Systems
+	# Systems setup
 	weather.setup(modifiers)
 	control_map.setup(s)
 	board.setup(s)
@@ -90,56 +71,60 @@ func _ready():
 	turn_manager.setup(s)
 	input_controller.setup(s, path_line)
 
-	# UI -> gameplay wiring
+	# UI -> gameplay signals
 	ui.next_day_requested.connect(turn_manager.advance_day)
 	ui.card_choice_made.connect(card_manager.resolve_choice)
+	ui.fire_mode_toggled.connect(input_controller.set_attack_mode)
 
 	_spawn_starting_forces()
 	fow_manager.update_fow()
 	turn_manager.prepare_first_turn()
 
-func _pick_town_hexes(count: int) -> Array:
-	## Random town sites: away from both capitals, away from each other, and
-	## not on a starting unit's hex.
-	var capitals := [PLAYER_CAPITAL_HEX, ENEMY_CAPITAL_HEX]
-	var blocked: Array = STARTING_UNIT_HEXES.values()
+func _pick_town_hexes(count: int) -> Array[Vector2i]:
+	var capitals: Array[Vector2i] = [PLAYER_CAPITAL_HEX, ENEMY_CAPITAL_HEX]
+	var blocked: Array = ENEMY_STARTING_UNITS.values()
 
-	var candidates: Array = []
-	for hex in grid.Grid.keys():
-		if hex in blocked: continue
-		var ok := true
-		for cap in capitals:
-			if HEX.axial_distance(hex, cap) < 3:
+	var candidates: Array[Vector2i] = []
+	for hex: Vector2i in grid.Grid.keys():
+		if hex in blocked:
+			continue
+		var ok: bool = true
+		for cap: Vector2i in capitals:
+			if int(HEX.axial_distance(hex, cap)) < 3:
 				ok = false
 				break
-		if ok: candidates.append(hex)
+		if ok:
+			candidates.append(hex)
 	candidates.shuffle()
 
-	var picked: Array = []
-	for hex in candidates:
-		if picked.size() >= count: break
-		var clear := true
-		for p in picked:
-			if HEX.axial_distance(hex, p) < 3:
+	var picked: Array[Vector2i] = []
+	for hex: Vector2i in candidates:
+		if picked.size() >= count:
+			break
+		var clear: bool = true
+		for p: Vector2i in picked:
+			if int(HEX.axial_distance(hex, p)) < 3:
 				clear = false
 				break
-		if clear: picked.append(hex)
+		if clear:
+			picked.append(hex)
 	return picked
 
-func _spawn_starting_forces():
-	board.add_city("Aldermark", PLAYER_CAPITAL_HEX, 1, true)   # player capital
-	board.add_city("Veslograd", ENEMY_CAPITAL_HEX, 2, true)    # enemy capital
+func _spawn_starting_forces() -> void:
+	board.add_city("Aldermark", PLAYER_CAPITAL_HEX, 1, true)
+	board.add_city("Veslograd", ENEMY_CAPITAL_HEX, 2, true)
 
-	# Towns start OWNED by whichever side's territory they sit in — no neutrals.
-	var names := TOWN_NAMES.duplicate()
+	# Split towns fairly by proximity to each capital (equidistant starts neutral).
+	var names: Array = TOWN_NAMES.duplicate()
 	names.shuffle()
-	for i in range(town_hexes.size()):
-		var t_side: int = int(terrain_manager.territory.get(town_hexes[i], 0))
-		board.add_city(names[i], town_hexes[i], 1 if t_side == 0 else 2)
+	for i: int in range(town_hexes.size()):
+		var hex: Vector2i = town_hexes[i]
+		var d_player: int = int(HEX.axial_distance(hex, PLAYER_CAPITAL_HEX))
+		var d_enemy: int = int(HEX.axial_distance(hex, ENEMY_CAPITAL_HEX))
+		var team: int = 1 if d_player < d_enemy else (2 if d_enemy < d_player else 0)
+		board.add_city(str(names[i]), hex, team)
 
-	# The player's army arrives via the DOCTRINE choice (first card of the
-	# run, shown by TurnManager.prepare_first_turn) — pick your loadout,
-	# FTL-style. The enemy fields a standard corps.
-	board.add_unit("infantry", STARTING_UNIT_HEXES["enemy_infantry_a"], 2)
-	board.add_unit("infantry", STARTING_UNIT_HEXES["enemy_infantry_b"], 2)
-	board.add_unit("artillery", STARTING_UNIT_HEXES["enemy_artillery"], 2)
+	# Player forces arrive via the opening Doctrine choice card.
+	board.add_unit("infantry", ENEMY_STARTING_UNITS["infantry_a"], 2)
+	board.add_unit("infantry", ENEMY_STARTING_UNITS["infantry_b"], 2)
+	board.add_unit("artillery", ENEMY_STARTING_UNITS["artillery"], 2)

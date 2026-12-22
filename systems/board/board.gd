@@ -1,42 +1,23 @@
 extends Node2D
 class_name Board
 
-## The single owner of every piece on the map: units, cities and trains.
-## All spawning, purchasing, transformation and death goes through here.
-## Spawned pieces get their dependencies (grid, modifiers, terrain) injected
-## at registration so they never need a reference back to Game.
+## Single owner of every piece on the map (units, cities, trains).
+## Handles spawning, registration, card-driven transforms, sieges, and death.
 
 const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
-var HEX = HEXGRID.new()
-
 const UNIT_SCENES := {
 	"infantry":  preload("res://entities/units/infantry/infantry.tscn"),
 	"artillery": preload("res://entities/units/artillery/artillery.tscn"),
 	"logistics": preload("res://entities/units/logistics/logistics.tscn"),
 }
-const CITY = preload("res://entities/infrastructure/city/city.tscn")
+const CITY_SCENE: PackedScene = preload("res://entities/infrastructure/city/city.tscn")
 
-# Reference prices (shop cards carry their own costs; the enemy AI budgets
-# against these).
 const COST := {
 	"infantry":  600,
 	"artillery": 900,
 	"logistics": 500,
-	"rail":      100,
-	"train":     600,
-	"bridge":    400,
-	"tunnel":    800,
 }
 
-var units: Array = []
-var cities: Array = []
-var trains: Array = []
-
-var state: Dictionary = {}             # story flags set by cards ("prepared_for_winter", ...)
-var recent_death_hexes: Array = []     # no respawning on a hex something just died on
-var purchase_city: Node2D = null       # context for "near": "purchased_city" spawns
-
-# Generated company names — small, flavourful, renameable by the player.
 const NAME_ORDINALS := ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th",
 	"9th", "11th", "13th", "17th", "21st", "42nd"]
 const NAME_REGIONS := ["Lowland", "Greymoor", "Ashvale", "Northern", "Veldt",
@@ -47,65 +28,66 @@ const NAME_CORPS := {
 	"logistics": ["Sappers", "Pioneers", "Supply Corps", "Field Engineers"],
 }
 
+const SURRENDER_WEEKS: int = 3
+const CAPITAL_HEX_SHARE: float = 0.88
+const TOWN_HEX_SHARE: float = 0.64
+const HEX_WIDTH: float = 500.0
+
+var HEX = HEXGRID.new()
 var s: GameServices
 
-const SURRENDER_WEEKS := 3      # cut off + empty for this long -> the city yields
+var units: Array[Unit] = []
+var cities: Array[City] = []
+var trains: Array[Train] = []
+var state: Dictionary = {}             # story flags set by cards
+var recent_death_hexes: Array[Vector2i] = []
+var purchase_city: City = null         # anchor for "near": "purchased_city" spawns
 
 func setup(services: GameServices) -> void:
 	s = services
 	s.rail_network.train_created.connect(_on_train_created)
 	Events.city_captured.connect(_on_city_changed_hands)
 
-# ── Registration / dependency injection ───────────────────────────────────────
+# ── Spawning & registration ───────────────────────────────────────────────────
 
-func register_unit(unit: Node2D) -> void:
-	unit.inject(s.grid, s.modifiers, s.terrain)
-	units.append(unit)
-
-func register_city(city: Node2D) -> void:
-	city.inject(s.grid, s.modifiers, s.terrain)
-	cities.append(city)
-
-func _on_train_created(train: Node2D) -> void:
+func _on_train_created(train_node: Node2D) -> void:
+	var train := train_node as Train
 	train.inject(s.grid, s.modifiers, s.terrain)
-	train._apply_team_shade()   # trains bypass add_unit, so shade them here
+	train.set_player()
 	trains.append(train)
 	units.append(train)
 
-# ── Scenario helpers (used by Game.gd to lay out the start) ───────────────────
-
-func add_unit(type: String, hex: Vector2i, team: int = 1) -> Node2D:
-	var unit: Node2D = UNIT_SCENES[type].instantiate()
+func add_unit(type: String, hex: Vector2i, team: int = 1) -> Unit:
+	var unit: Unit = (UNIT_SCENES[type] as PackedScene).instantiate()
 	add_child(unit, true)
-	unit.setup(s.grid)
-	register_unit(unit)
+	unit.inject(s.grid, s.modifiers, s.terrain)
 	unit.unit_type = type
 	unit.name = generate_unit_name(type)
+	units.append(unit)
+
 	match team:
 		2: unit.set_enemy()
 		3: unit.set_coalition()
 		0: unit.set_neutral()
-		_: unit.set_player()   # every unit gets shaded from the same constants
+		_: unit.set_player()
+
 	unit.move_to(hex)
 	if unit.get_hex() == null:
-		# Placement failed (hex occupied/invalid) — don't leave a ghost piece.
 		units.erase(unit)
 		unit.queue_free()
 		return null
-	unit.update_ui()   # bar gets sized/styled now that the unit knows the board scale
+
+	unit.update_ui()
 	return unit
 
-func add_city(city_name: String, hex: Vector2i, team: int, capital: bool = false) -> Node2D:
-	var city: Node2D = CITY.instantiate()
+func add_city(city_name: String, hex: Vector2i, team: int, capital: bool = false) -> City:
+	var city: City = CITY_SCENE.instantiate()
 	add_child(city, true)
-	city.setup(s.grid)
-	register_city(city)
+	city.inject(s.grid, s.modifiers, s.terrain)
 	city.name = city_name
 	city.is_capital = capital
+	cities.append(city)
 
-	# Hub-and-spoke economy: the CAPITAL is the engine. Towns trickle — they're
-	# forward tanks that only matter when stock is HAULED to them (trains
-	# automating the run).
 	if capital:
 		city.resource_comp.replenish_rate = 80
 	else:
@@ -118,52 +100,47 @@ func add_city(city_name: String, hex: Vector2i, team: int, capital: bool = false
 		2: city.set_enemy()
 		0: city.set_neutral()
 		_: city.set_player()
+
 	city.set_hex(hex)
 	city.update_ui()
 	return city
 
-# ── Purchasing ────────────────────────────────────────────────────────────────
-# There is deliberately no open shop: the player acquires units and stock only
-# through cards (paid supply offers, the periodic requisition, story rewards).
-# The enemy AI buys through spawn_unit_near_city directly.
-
-func spawn_unit_near_city(type: String, city: Node2D) -> Node2D:
-	var hex = _free_hex_near(city.get_hex())
+func spawn_unit_near_city(type: String, city: City) -> Unit:
+	var hex: Variant = _free_hex_near(city.get_hex())
 	if hex == null:
 		Events.notify("No free hex adjacent to %s." % city.name)
 		return null
-	var unit := add_unit(type, hex, city.team)
+	var unit: Unit = add_unit(type, hex, city.team)
 	s.fow.update_fow()
 	return unit
 
-func execute_purchase(city: Node2D, cost: int, effects: Array) -> void:
-	## A decision-card purchase: the chosen city pays, then the effects run with
-	## that city available as the "purchased_city" spawn anchor.
+func execute_purchase(city: City, cost: int, effects: Array) -> void:
 	city.deplete(cost)
 	purchase_city = city
-	s.card_manager.resolver.resolve(effects)
+	s.card_manager.resolve_effects(effects)
 	purchase_city = null
 
 # ── Card-driven board changes ─────────────────────────────────────────────────
 
-func spawn_unit(effect: Dictionary) -> Node2D:
-	var type: String = effect.get("unit", "infantry")
+func spawn_unit(effect: Dictionary) -> Unit:
+	var type: String = str(effect.get("unit", "infantry"))
 	var team: int = int(effect.get("team", 1))
-
-	var hex = _resolve_spawn_hex(effect.get("near", "player_capital"))
+	var hex: Variant = _resolve_spawn_hex(effect.get("near", "player_capital"))
 	if hex == null:
 		Events.notify("No room to deploy %s." % type)
 		return null
 
-	var unit := add_unit(type, hex, team)
-	unit.unit_type = effect.get("unit_type", type)
+	var unit: Unit = add_unit(type, hex, team)
+	if unit == null:
+		return null
+	unit.unit_type = str(effect.get("unit_type", type))
 
-	if effect.has("name"):           unit.name = effect["name"]
-	if effect.has("tags"):           unit.tags = effect["tags"].duplicate()
-	if effect.has("max_resources"):  unit.resource_comp.set_max_resources(int(effect["max_resources"]))
-	if effect.get("fill", false):    unit.replenish(unit.get_max_resources())
+	if effect.has("name"):          unit.name = str(effect["name"])
+	if effect.has("tags"):          unit.tags = (effect["tags"] as Array).duplicate()
+	if effect.has("max_resources"): unit.resource_comp.set_max_resources(int(effect["max_resources"]))
+	if bool(effect.get("fill", false)): unit.replenish(unit.get_max_resources())
 
-	for m in effect.get("modifiers", []):
+	for m: Dictionary in effect.get("modifiers", []):
 		var mm: Dictionary = m.duplicate(true)
 		mm["scope"] = "unit:%d" % unit.get_instance_id()
 		s.modifiers.add_modifier(mm)
@@ -172,23 +149,24 @@ func spawn_unit(effect: Dictionary) -> Node2D:
 	return unit
 
 func transform_units(effect: Dictionary) -> void:
-	var scope: String = effect.get("scope", "player")
+	var scope: String = str(effect.get("scope", "player"))
 	var pieces: Array = s.modifiers.select_pieces(units, cities, scope)
-	if effect.get("combatants_only", false):
-		pieces = pieces.filter(func(p): return p.has_method("is_combatant") and p.is_combatant())
-	var count: int = int(effect.get("count", 1))
+	if bool(effect.get("combatants_only", false)):
+		pieces = pieces.filter(func(p: Unit) -> bool: return p.is_combatant())
 
-	var done := 0
-	for p in pieces:
-		if done >= count: break
-		if effect.has("unit_type"):     p.unit_type = effect["unit_type"]
-		if effect.has("rename"):        p.name = effect["rename"]
+	var count: int = int(effect.get("count", 1))
+	var done: int = 0
+	for p: Unit in pieces:
+		if done >= count:
+			break
+		if effect.has("unit_type"):     p.unit_type = str(effect["unit_type"])
+		if effect.has("rename"):        p.name = str(effect["rename"])
 		if effect.has("add_tags"):      p.tags.append_array(effect["add_tags"])
 		if effect.has("max_resources"): p.resource_comp.set_max_resources(int(effect["max_resources"]))
 		if effect.has("set_resources"): p.resource_comp.resources = int(effect["set_resources"])
 		if effect.has("replenish"):     p.replenish(int(effect["replenish"]))
 		if effect.has("grant_attack"):  _grant_attack(p, effect["grant_attack"])
-		for m in effect.get("modifiers", []):
+		for m: Dictionary in effect.get("modifiers", []):
 			var mm: Dictionary = m.duplicate(true)
 			mm["scope"] = "unit:%d" % p.get_instance_id()
 			s.modifiers.add_modifier(mm)
@@ -197,32 +175,22 @@ func transform_units(effect: Dictionary) -> void:
 
 func generate_unit_name(type: String) -> String:
 	var corps: Array = NAME_CORPS.get(type, ["Company"])
-	var n: String = "%s %s" % [
-		NAME_ORDINALS[randi() % NAME_ORDINALS.size()],
-		corps[randi() % corps.size()],
-	]
+	var ordinal: String = NAME_ORDINALS[randi() % NAME_ORDINALS.size()]
+	var corp: String = corps[randi() % corps.size()]
 	if randf() < 0.6:
-		var bits := n.split(" ")
-		n = "%s %s %s" % [bits[0], NAME_REGIONS[randi() % NAME_REGIONS.size()], bits[1]]
-	return n
+		var region: String = NAME_REGIONS[randi() % NAME_REGIONS.size()]
+		return "%s %s %s" % [ordinal, region, corp]
+	return "%s %s" % [ordinal, corp]
 
-# City art can be any resolution (32px pixel art, old 370px renders, anything):
-# the sprite is scaled so the city spans a consistent share of the hex.
-const CAPITAL_HEX_SHARE := 0.88   # capitals dominate their hex
-const TOWN_HEX_SHARE := 0.64      # towns sit smaller
-const HEX_WIDTH := 500.0          # world width of one hex cell
-
-func _fit_city_scale(city: Node2D, capital: bool) -> void:
-	var spr = city.get_node_or_null("Sprite2D")
+func _fit_city_scale(city: City, capital: bool) -> void:
+	var spr: Sprite2D = city.get_node_or_null("Sprite2D")
 	if spr == null or spr.texture == null:
 		return
-	var art_w: float = maxf(1.0, spr.texture.get_width())
+	var art_w: float = maxf(1.0, float(spr.texture.get_width()))
 	var target: float = HEX_WIDTH * (CAPITAL_HEX_SHARE if capital else TOWN_HEX_SHARE)
 	city.scale = Vector2.ONE * (target / art_w)
 
-func _grant_attack(piece: Node2D, spec: Dictionary) -> void:
-	## Gives a non-combat piece a real Attack component (e.g. the armoured
-	## train). Pair with add_tags: ["combatant"] so is_combatant() flips too.
+func _grant_attack(piece: Unit, spec: Dictionary) -> void:
 	if piece.attack_comp != null:
 		piece.attack_comp.damage = int(spec.get("damage", piece.attack_comp.damage))
 		piece.attack_comp.attack_range = int(spec.get("range", piece.attack_comp.attack_range))
@@ -236,40 +204,32 @@ func _grant_attack(piece: Node2D, spec: Dictionary) -> void:
 
 # ── Spawn-location helpers ────────────────────────────────────────────────────
 
-func resolve_center(near):
-	## Turns a card's "near" value into a hex: [q, r], "player_capital",
-	## "enemy_capital", "purchased_city", or a city name.
-	if near is Array and near.size() == 2:
+func resolve_center(near: Variant) -> Variant:
+	if near is Array and (near as Array).size() == 2:
 		var hex := Vector2i(int(near[0]), int(near[1]))
 		return hex if s.grid.Grid.has(hex) else null
-	if near == "player_capital":
-		var capital := player_capital()
-		return capital.get_hex() if capital else null
-	if near == "enemy_capital":
-		var capital := enemy_capital()
-		return capital.get_hex() if capital else null
-	if near == "purchased_city":
-		if purchase_city:
-			return purchase_city.get_hex()
-		var capital := player_capital()
-		return capital.get_hex() if capital else null
-	var c := find_city_by_name(str(near))
-	return c.get_hex() if c else null
+	if str(near) == "player_capital":
+		var cap: City = player_capital()
+		return cap.get_hex() if cap != null else null
+	if str(near) == "enemy_capital":
+		var cap: City = enemy_capital()
+		return cap.get_hex() if cap != null else null
+	if str(near) == "purchased_city":
+		var anchor: City = purchase_city if purchase_city != null else player_capital()
+		return anchor.get_hex() if anchor != null else null
+	var c: City = find_city_by_name(str(near))
+	return c.get_hex() if c != null else null
 
-func _resolve_spawn_hex(near):
-	# Exact coordinates spawn on the spot when free
-	if near is Array and near.size() == 2:
+func _resolve_spawn_hex(near: Variant) -> Variant:
+	if near is Array and (near as Array).size() == 2:
 		var hex := Vector2i(int(near[0]), int(near[1]))
 		if s.grid.Grid.has(hex) and get_piece(hex) == null:
 			return hex
-	var center = resolve_center(near)
-	if center == null:
-		return null
-	return _free_hex_near(center)
+	var center: Variant = resolve_center(near)
+	return _free_hex_near(center) if center != null else null
 
-func _free_hex_near(center: Vector2i):
-	# axial_radius is ordered nearest-first, so adjacent hexes are preferred
-	for adj in HEX.axial_radius(center, 2):
+func _free_hex_near(center: Vector2i) -> Variant:
+	for adj: Vector2i in HEX.axial_radius(center, 2):
 		if not s.grid.Grid.has(adj): continue
 		if get_piece(adj) != null: continue
 		if s.rail_network.rail_hexes.has(adj): continue
@@ -278,37 +238,29 @@ func _free_hex_near(center: Vector2i):
 		return adj
 	return null
 
-func _on_city_changed_hands(city: Node2D, _by_team: int, _prev: int) -> void:
-	# Nobody keeps shelling a city that just joined their side: clear every
-	# stale lock on it the moment it flips (combat cleanup also does this,
-	# but clearing at the source keeps intent arrows honest immediately).
-	for unit in units:
-		if not is_instance_valid(unit): continue
-		var ac = unit.get("attack_comp")
-		if ac == null: continue
+# ── Maintenance, sieges & death ───────────────────────────────────────────────
+
+func _on_city_changed_hands(city_node: Node2D, _by_team: int, _prev: int) -> void:
+	var city := city_node as City
+	for unit: Unit in units:
+		if not is_instance_valid(unit) or unit.attack_comp == null:
+			continue
+		var ac: Attack = unit.attack_comp
 		if (ac.target == city or ac.pending_attack == city) and not Sides.hostile(unit.team, city.team):
 			ac.clear_target()
-			if unit.has_method("refresh_intent"):
-				unit.refresh_intent()
+			unit.refresh_intent()
 
 func scrub_grid() -> void:
-	## Safety sweep: if a freed piece ever leaks a reference into a grid cell,
-	## it blocks movement invisibly (freed != null) while drawing nothing.
-	## Clear any such ghosts each turn.
-	for hex in s.grid.Grid:
-		var p = s.grid.Grid[hex]["Piece"]
+	for hex: Vector2i in s.grid.Grid:
+		var p: Variant = s.grid.Grid[hex]["Piece"]
 		if p != null and not is_instance_valid(p):
 			s.grid.Grid[hex]["Piece"] = null
 			s.grid.enable_hex(hex)
-			push_warning("Board: cleared ghost piece at %s" % str(hex))
-
-# ── Sieges ────────────────────────────────────────────────────────────────────
 
 func check_sieges() -> void:
-	## A city cut off from its capital and starved empty eventually yields to
-	## whoever surrounds it — sieges end without a final assault.
-	for city in cities.duplicate():
-		if not is_instance_valid(city) or city.is_capital: continue
+	for city: City in cities.duplicate():
+		if not is_instance_valid(city) or city.is_capital:
+			continue
 		if city.cut_off and city.get_resources() <= 0:
 			city.surrender_weeks += 1
 			if city.surrender_weeks == 1 and Sides.side_of(city.team) == 2:
@@ -320,68 +272,66 @@ func check_sieges() -> void:
 		else:
 			city.surrender_weeks = 0
 
-# ── Queries ───────────────────────────────────────────────────────────────────
-
-func get_piece(hex):
+func get_piece(hex: Vector2i) -> Node2D:
 	return s.grid.get_piece(hex)
 
-func find_city_by_name(n: String) -> Node2D:
-	for c in cities:
-		if c.name == n: return c
+func find_city_by_name(city_name: String) -> City:
+	for c: City in cities:
+		if is_instance_valid(c) and c.name == city_name:
+			return c
 	return null
 
-func player_capital() -> Node2D:
-	for c in cities:
-		if c.is_capital and c.team == 1: return c
+func player_capital() -> City:
+	for c: City in cities:
+		if is_instance_valid(c) and c.is_capital and c.team == 1:
+			return c
 	return null
 
-func enemy_capital() -> Node2D:
-	for c in cities:
-		if c.is_capital and c.team == 2: return c
+func enemy_capital() -> City:
+	for c: City in cities:
+		if is_instance_valid(c) and c.is_capital and c.team == 2:
+			return c
 	return null
 
 func unit_counts_by_type(team: int = -1) -> Dictionary:
 	var by_type: Dictionary = {}
-	for u in units:
-		if not is_instance_valid(u): continue
-		if team != -1 and u.team != team: continue
-		var t := str(u.get("unit_type"))
-		if t != "":
-			by_type[t] = int(by_type.get(t, 0)) + 1
+	for u: Unit in units:
+		if not is_instance_valid(u):
+			continue
+		if team != -1 and u.team != team:
+			continue
+		if u.unit_type != "":
+			by_type[u.unit_type] = int(by_type.get(u.unit_type, 0)) + 1
 	return by_type
 
-# ── Death ─────────────────────────────────────────────────────────────────────
-
 func cull_dead() -> void:
-	var to_die: Array = []
-	for unit in units:
-		if is_instance_valid(unit) and not (unit is City):
-			if unit.get_resources() <= 0:
-				to_die.append(unit)
-	for dead in to_die:
+	var to_die: Array[Unit] = []
+	for unit: Unit in units:
+		if is_instance_valid(unit) and not (unit is City) and unit.get_resources() <= 0:
+			to_die.append(unit)
+	for dead: Unit in to_die:
 		if is_instance_valid(dead):
 			kill(dead)
 
-func kill(dead_piece: Node2D) -> void:
-	# Anything targeting the dead piece loses its target.
-	for unit in units:
-		if is_instance_valid(unit) and unit.get("attack_comp") and unit.attack_comp and unit.attack_comp.target == dead_piece:
-			unit.set_attack_target(null)
+func kill(dead_piece: Unit) -> void:
+	for unit: Unit in units:
+		if is_instance_valid(unit) and unit.attack_comp != null and unit.attack_comp.target == dead_piece:
+			unit.clear_attack_target()
 
-	var dead_hex = dead_piece.get_hex()
+	var dead_hex: Variant = dead_piece.get_hex()
 	if dead_hex != null and s.grid.Grid.has(dead_hex):
 		s.grid.set_piece(dead_hex, null)
 		s.grid.enable_hex(dead_hex)
-		if not dead_hex in recent_death_hexes:
+		if not (dead_hex in recent_death_hexes):
 			recent_death_hexes.append(dead_hex)
 
-	if dead_piece in cities:
+	if dead_piece is City:
 		cities.erase(dead_piece)
-		if dead_piece.is_capital:
+		if (dead_piece as City).is_capital:
 			Events.game_over.emit(dead_piece.team == 1, "%s has fallen. The war is over." % dead_piece.name)
 	else:
 		units.erase(dead_piece)
-		trains.erase(dead_piece)
+		if dead_piece is Train:
+			trains.erase(dead_piece)
 
-	Events.unit_died.emit(dead_piece)
 	dead_piece.queue_free()

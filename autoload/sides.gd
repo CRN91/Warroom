@@ -1,10 +1,10 @@
 class_name Sides
 extends RefCounted
 
-## Alliance logic. Teams group into SIDES:
-##   side 1 — the player (team 1)
-##   side 2 — the enemy (team 2) and the coalition (team 3, orange)
-## Hostility is between sides, so coalition troops never fight their ally.
+## Alliance rules:
+##   side 1 — player (team 1)
+##   side 2 — enemy (team 2) and coalition allies (team 3, orange)
+##   side 0 — neutral (team 0)
 
 static func side_of(team: int) -> int:
 	match team:
@@ -13,8 +13,8 @@ static func side_of(team: int) -> int:
 		_: return 0
 
 static func hostile(team_a: int, team_b: int) -> bool:
-	var a := side_of(team_a)
-	var b := side_of(team_b)
+	var a: int = side_of(team_a)
+	var b: int = side_of(team_b)
 	return a != b and a != 0 and b != 0
 
 static func allied(team_a: int, team_b: int) -> bool:

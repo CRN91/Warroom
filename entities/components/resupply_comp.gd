@@ -1,76 +1,66 @@
-extends Node2D
+extends Node
 class_name Resupply
+
+## Handles automatic supply flow from higher-rank suppliers to adjacent units:
+##   rank 3 = Cities -> rank 2 = Engineers & Trains -> rank 1 = Combat units
 
 @export var supplier_rank: int = 1
 @export var supplier_reserve: int = 0
 @export var can_receive: bool = true
 
-var _piece: Node2D
+var _piece: Unit
 
-func _ready():
-	_piece = get_parent()
+func _ready() -> void:
+	_piece = get_parent() as Unit
 
-func process_resupply(grid) -> void:
+func process_resupply(grid: HexGrid) -> void:
 	if not can_receive:
 		return
-	var hex = _piece.get_hex()
-	if hex == null:   # NOT `if not hex` — Vector2i(0,0) is falsy!
-		return
+	var donor: Unit = find_best_donor(grid)
+	if donor != null:
+		receive_from(donor)
 
-	var best_donor: Node2D = null
-	var best_rank := -1
+func find_best_donor(grid: HexGrid) -> Unit:
+	var hex: Variant = _piece.get_hex()
+	if hex == null:
+		return null
 
-	for adj in _piece.HEX.axial_neighbours(hex):
+	var best_donor: Unit = null
+	var best_rank: int = -1
+
+	for adj: Vector2i in _piece.HEX.axial_neighbours(hex):
 		if not grid.Grid.has(adj):
 			continue
-		var candidate = grid.get_piece(adj)
-		if candidate == null:
+		var candidate := grid.get_piece(adj) as Unit
+		if candidate == null or candidate.team != _piece.team:
 			continue
-		if candidate.team != _piece.team:
+		# Trains auto-load only at capitals (they deliver TO towns)
+		if supplier_rank >= 2 and candidate is City and _piece is Train and not (candidate as City).is_capital:
 			continue
-		# Haulers may auto-load from any friendly city. Trains keep the
-		# stricter capital-only rule — their loop is load-at-capital.
-		if supplier_rank >= 2 and candidate is City:
-			if _piece is Train and not candidate.is_capital:
-				continue
-		var donor_supply = candidate.get_node_or_null("Resupply")
+		var donor_supply := candidate.get_node_or_null("Resupply") as Resupply
 		if donor_supply == null:
 			continue
 		if donor_supply.supplier_rank > supplier_rank and donor_supply.supplier_rank > best_rank:
-			best_donor = candidate
-			best_rank = donor_supply.supplier_rank
+			var min_reserve: int = donor_supply.supplier_reserve if candidate is City else maxi(donor_supply.supplier_reserve, 1)
+			if candidate.get_resources() > min_reserve:
+				best_donor = candidate
+				best_rank = donor_supply.supplier_rank
 
-	if best_donor:
-		receive_from(best_donor)
+	return best_donor
 
-func receive_from(donor: Node2D) -> void:
-	var gap = _piece.get_max_resources() - _piece.get_resources()
-	var donor_res = donor.get_node_or_null("Resupply")
-	var reserve: int = donor_res.supplier_reserve if donor_res else 0
-
-	# A unit donor must always keep at least 1 supply — a transfer can never
-	# kill it. (Cities can be drained to zero; they don't die, they just starve.)
+func receive_from(donor: Unit) -> void:
+	var gap: int = _piece.get_max_resources() - _piece.get_resources()
+	var donor_res := donor.get_node_or_null("Resupply") as Resupply
+	var reserve: int = donor_res.supplier_reserve if donor_res != null else 0
 	if not (donor is City):
-		reserve = max(reserve, 1)
+		reserve = maxi(reserve, 1)   # unit donors never kill themselves by transferring
 
-	var available = donor.get_resources() - reserve
+	var available: int = donor.get_resources() - reserve
 	if gap <= 0 or available <= 0:
 		return
 
-	var take = min(gap, available)
+	var take: int = mini(gap, available)
 	donor.deplete(take)
 	_piece.replenish(take)
-	if take > 0 and _piece.has_method("mark_resupplied"):
+	if take > 0:
 		_piece.mark_resupplied()
-
-func supply_to(target: Node2D) -> void:
-	var target_supply = target.get_node_or_null("Resupply")
-	if target_supply:
-		target_supply.receive_from(_piece)
-
-func can_supply_to(other: Node2D) -> bool:
-	var other_supply = other.get_node_or_null("Resupply")
-	if other_supply == null:
-		return false
-	return supplier_rank > other_supply.supplier_rank and \
-		   _piece.get_resources() > supplier_reserve

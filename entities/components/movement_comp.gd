@@ -1,42 +1,45 @@
-extends Node2D
+extends Node
 class_name Movement
 
+## Tracks a piece's hex position, one-step movement, withdrawal fire,
+## and manual / auto-goal pathfinding.
+
 const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
+
 var HEX = HEXGRID.new()
+var piece: Unit
+var hex: Variant = null      # Vector2i once placed on the board, null before placement
+var goal: Variant = null     # Vector2i auto-goal (re-routes around traffic)
+var path: Array[Vector2i] = []   # manual Shift+click waypoints
+var _held_turns: int = 0
 
-var piece: Node2D
-var hex = null               # null until the piece is placed on the board
+func _ready() -> void:
+	piece = get_parent() as Unit
 
-func get_hex(): return hex
+func get_hex() -> Variant:
+	return hex
 
-func _ready():
-	piece = get_parent()
+# ── Grid placement & stepping ─────────────────────────────────────────────────
 
-# ── Moving Hex ────────────────────────────────────────────────────────────────
-
-func set_hex(new_hex, grid):
-	## Places the piece on new_hex and updates the grid references.
+func set_hex(new_hex: Vector2i, grid: HexGrid) -> void:
 	grid.set_piece(new_hex, piece)
 	if hex != null:
-		grid.set_piece(hex)        # clear the old cell
+		grid.set_piece(hex, null)
 	hex = new_hex
 	piece.position = grid.get_hex_pos(new_hex)
 
-func force_hex(new_hex, grid):
-	## Sets hex, bypassing adjacency checks (trains, teleports).
+func force_hex(new_hex: Vector2i, grid: HexGrid) -> void:
 	if hex != null:
-		grid.set_piece(hex)
+		grid.set_piece(hex, null)
 	hex = new_hex
 	grid.set_piece(new_hex, piece)
 	piece.position = grid.get_hex_pos(new_hex)
 
-func move_to(new_hex, grid) -> bool:
-	## One-step move. Initial placement is free; afterwards a move must be to an
-	## adjacent empty hex and spends the piece's daily action (freeze).
+func move_to(new_hex: Vector2i, grid: HexGrid) -> bool:
 	if not grid.Grid.has(new_hex):
 		return false
 
-	# Initial placement does not freeze
+	# Initial placement does not spend the daily action
 	if hex == null:
 		if grid.get_piece(new_hex) != null:
 			return false
@@ -50,126 +53,121 @@ func move_to(new_hex, grid) -> bool:
 	if grid.get_piece(new_hex) != null:
 		return false
 
-	var old_hex = hex
+	var old_hex: Vector2i = hex
 	grid.disable_hex(new_hex)
 	set_hex(new_hex, grid)
 	piece.freeze()
 	_withdrawal_fire(old_hex, new_hex, grid)
 	return true
 
-func _withdrawal_fire(old_hex, new_hex, grid) -> void:
-	## Disengaging from contact has a price: one adjacent enemy combatant gets
-	## a parting shot (half damage) if the move breaks out of its reach.
-	for adj in HEX.axial_neighbours(old_hex):
-		if not grid.Grid.has(adj): continue
-		var e = grid.get_piece(adj)
-		if e == null or not Sides.hostile(piece.team, e.team): continue
-		if not (e.has_method("is_combatant") and e.is_combatant()): continue
-		if HEX.axial_distance(e.get_hex(), new_hex) <= 1: continue  # still in contact — no shot
+func _withdrawal_fire(old_hex: Vector2i, new_hex: Vector2i, grid: HexGrid) -> void:
+	for adj: Vector2i in HEX.axial_neighbours(old_hex):
+		if not grid.Grid.has(adj):
+			continue
+		var enemy := grid.get_piece(adj) as Unit
+		if enemy == null or not Sides.hostile(piece.team, enemy.team) or not enemy.is_combatant():
+			continue
+		if int(HEX.axial_distance(enemy.get_hex(), new_hex)) <= 1:
+			continue   # still adjacent — not disengaging
 
-		var dmg = int(round(e.get_damage() * 0.5))
+		var dmg: int = int(round(enemy.get_damage() * 0.5))
 		if dmg > 0:
 			piece.deplete(dmg)
 			if piece.team == 1:
-				Events.report("%s took %d withdrawal fire from %s." % [piece.name, dmg, e.name])
-			elif e.team == 1:
-				Events.report("%s caught %s withdrawing — %d damage." % [e.name, piece.name, dmg])
+				Events.report("%s took %d withdrawal fire from %s." % [piece.name, dmg, enemy.name])
+			elif enemy.team == 1:
+				Events.report("%s caught %s withdrawing — %d damage." % [enemy.name, piece.name, dmg])
 		return
 
-# ── Pathing ───────────────────────────────────────────────────────────────────
+# ── Orders & pathing ──────────────────────────────────────────────────────────
 
-var goal = null              # auto-goal: re-routes around traffic each day
-var path: Array = []         # manual path: strict list of hexes to walk
-var _held_turns: int = 0     # consecutive weeks stuck behind friendly traffic
-
-func set_goal(target_hex):
+func set_goal(target_hex: Vector2i) -> void:
 	path.clear()
 	goal = target_hex
 	_held_turns = 0
 
-func add_waypoint(target_hex):
-	goal = null
-	path.append(target_hex)
-
-func clear_movement():
+func clear_movement() -> void:
 	goal = null
 	path.clear()
 	_held_turns = 0
 
-func process_movement(grid):
-	## Walks one step along the manual path, or one step toward the auto-goal.
-	if path.size() > 0:
+func get_next_step(grid: HexGrid) -> Variant:
+	## Shared helper used by both movement execution and intent-arrow drawing.
+	if hex == null:
+		return null
+	if not path.is_empty():
+		return path[0]
+	if goal == null or hex == goal:
+		return null
+
+	var astar_path: Array[Vector2i] = _route_to_goal(grid)
+	return astar_path[1] if astar_path.size() > 1 else null
+
+func process_movement(grid: HexGrid) -> void:
+	if not path.is_empty():
 		_manual_pathing(grid)
 	elif goal != null:
 		_auto_pathing(grid)
 
-func _auto_pathing(grid):
-	var current = get_hex()
-	if current == goal:
+func _route_to_goal(grid: HexGrid) -> Array[Vector2i]:
+	# 1. Prefer routing around other pieces
+	grid.sync_pathing([hex, goal])
+	var astar_path: Array[Vector2i] = grid.get_map_path(hex, goal)
+	grid.sync_pathing()
+
+	# 2. If boxed in, fall back to routing through non-city units
+	if astar_path.size() < 2:
+		var passable: Array = [hex, goal]
+		for h: Vector2i in grid.Grid:
+			var p: Node2D = grid.get_piece(h)
+			if p != null and not (p is City):
+				passable.append(h)
+		grid.sync_pathing(passable)
+		astar_path = grid.get_map_path(hex, goal)
+		grid.sync_pathing()
+
+	return astar_path
+
+func _auto_pathing(grid: HexGrid) -> void:
+	if hex == goal:
 		clear_movement()
 		return
 
-	# 1. Prefer a route around other units (true collisions, just allow the goal)
-	grid.sync_pathing([current, goal])
-	var astar_path = grid.get_map_path(current, goal)
-	grid.sync_pathing()
-
-	# 2. If fully boxed in, fall back to the through-traffic route and wait in line
-	if astar_path.size() < 2:
-		var passable = [current, goal]
-		for h in grid.Grid:
-			var p = grid.get_piece(h)
-			if p and p.has_method("is_combatant") and not (p is City):
-				passable.append(h)
-		grid.sync_pathing(passable)
-		astar_path = grid.get_map_path(current, goal)
-		grid.sync_pathing()
-
-	if astar_path.size() > 1:
-		var next_hex = astar_path[1]
-		var piece_in_way = grid.get_piece(next_hex)
-
-		if piece_in_way == null:
-			if move_to(next_hex, grid):
-				_held_turns = 0
-		elif piece_in_way is City:
-			clear_movement()   # arrived next to the target city, or blocked by one
-		elif Sides.hostile(piece.team, piece_in_way.team):
-			clear_movement()   # enemy in the way: stop and let the player decide
-		else:
-			# Friendly/allied unit in the way: hold, but never silently forever
-			_held_turns += 1
-			if _held_turns == 3 and piece.team == 1:
-				Events.notify("%s is held up — friendly units are blocking its route." % piece.name)
-	else:
-		# NO route exists, even through traffic — rivers without a bridge,
-		# mountain walls. Silence here looked like the unit being "stuck";
-		# say it plainly and clear the order so the player re-decides.
+	var astar_path: Array[Vector2i] = _route_to_goal(grid)
+	if astar_path.size() <= 1:
 		if piece.team == 1:
-			Events.notify("%s: no route to its destination (river or mountains in the way?). Orders cleared." % piece.name)
+			Events.notify("%s: no route to its destination. Orders cleared." % piece.name)
 		clear_movement()
+		return
 
-func _manual_pathing(grid):
-	var next_hex = path[0]
-	var piece_in_way = grid.get_piece(next_hex)
+	var next_hex: Vector2i = astar_path[1]
+	var blocker := grid.get_piece(next_hex) as Unit
+	if blocker == null:
+		if move_to(next_hex, grid):
+			_held_turns = 0
+	elif blocker is City or Sides.hostile(piece.team, blocker.team):
+		clear_movement()
+	else:
+		_held_turns += 1
+		if _held_turns == 3 and piece.team == 1:
+			Events.notify("%s is held up — friendly units are blocking its route." % piece.name)
 
-	if piece_in_way == null:
+func _manual_pathing(grid: HexGrid) -> void:
+	var next_hex: Vector2i = path[0]
+	var blocker := grid.get_piece(next_hex) as Unit
+
+	if blocker == null:
 		if move_to(next_hex, grid):
 			path.pop_front()
 			_held_turns = 0
-	elif piece_in_way is City:
-		clear_movement()
-	elif Sides.hostile(piece.team, piece_in_way.team):
+	elif blocker is City or Sides.hostile(piece.team, blocker.team):
 		clear_movement()
 	else:
-		# Friendly unit parked on the path. Hold once, then try to REROUTE
-		# around it to the path's destination — a manual path must never
-		# strand a unit forever behind a friend who isn't moving.
 		_held_turns += 1
 		if _held_turns >= 2:
-			var dest = path.back()
-			grid.sync_pathing([get_hex(), dest])
-			var detour = grid.get_map_path(get_hex(), dest)
+			var dest: Vector2i = path.back()
+			grid.sync_pathing([hex, dest])
+			var detour: Array[Vector2i] = grid.get_map_path(hex, dest)
 			grid.sync_pathing()
 			if detour.size() > 1:
 				path = detour.slice(1)

@@ -1,51 +1,57 @@
 [gd_scene format=3 uid="uid://bf4vjq43i3wbr"]
 
-[ext_resource type="Script" uid="uid://xeiu1kn70dig" path="res://entities/components/movement_comp.gd" id="1_1bh05"]
-[ext_resource type="Script" uid="uid://s7jda25me72i" path="res://entities/units/infantry/infantry.gd" id="1_1qsph"]
-[ext_resource type="Script" uid="uid://cdd4aj1bpxjab" path="res://entities/components/resources_comp.gd" id="2_3dir1"]
-[ext_resource type="Texture2D" uid="uid://bmd22dsllls6b" path="res://assets/infantry.png" id="4_k3xsi"]
-[ext_resource type="Shader" uid="uid://b0hwel0n5b5n3" path="res://shaders/infantry.gdshader" id="4_qdwym"]
-[ext_resource type="Script" uid="uid://edb360op18cc" path="res://entities/components/attack_comp.gd" id="5_doxku"]
-[ext_resource type="Script" uid="uid://bsdagsecf6mc4" path="res://entities/components/resupply_comp.gd" id="6_q00lq"]
+[ext_resource type="Script" path="res://entities/units/infantry/infantry.gd" id="1_script"]
+[ext_resource type="Script" path="res://entities/components/movement_comp.gd" id="2_move"]
+[ext_resource type="Script" path="res://entities/components/resources_comp.gd" id="3_res"]
+[ext_resource type="Script" path="res://entities/components/attack_comp.gd" id="4_atk"]
+[ext_resource type="Script" path="res://entities/components/resupply_comp.gd" id="5_sup"]
+[ext_resource type="Shader" path="res://shaders/infantry.gdshader" id="6_shader"]
+[ext_resource type="Texture2D" path="res://assets/infantry.png" id="7_tex"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_m7mmr"]
-shader = ExtResource("4_qdwym")
-shader_parameter/origin_color = Color(1, 0, 1, 1)
-shader_parameter/new_color = Color(1, 1, 1, 1)
-shader_parameter/tolerance = 0.1
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_qdwym"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_unit"]
 resource_local_to_scene = true
-shader = ExtResource("4_qdwym")
+shader = ExtResource("6_shader")
 shader_parameter/origin_color = Color(1, 0, 1, 1)
-shader_parameter/new_color = Color(1, 1, 1, 1)
+shader_parameter/new_color = Color(0.198, 0.311, 0.113, 1)
 shader_parameter/tolerance = 0.1
 
-[node name="Infantry" type="Node2D" unique_id=2061186961]
-material = SubResource("ShaderMaterial_m7mmr")
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.1, 0.1, 0.1, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.2, 0.7, 0.3, 1)
+
+[node name="Infantry" type="Node2D"]
 scale = Vector2(7, 7)
-script = ExtResource("1_1qsph")
+script = ExtResource("1_script")
+unit_type = "infantry"
 
-[node name="Movement" type="Node2D" parent="." unique_id=67435972]
-script = ExtResource("1_1bh05")
+[node name="Sprite2D" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_unit")
+texture = ExtResource("7_tex")
 
-[node name="Resources" type="Node2D" parent="." unique_id=1302726788]
-script = ExtResource("2_3dir1")
+[node name="Movement" type="Node" parent="."]
+script = ExtResource("2_move")
+
+[node name="Resources" type="Node" parent="."]
+script = ExtResource("3_res")
+MAX_RESC = 100
 deplete_rate = 3
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=194678195]
-material = SubResource("ShaderMaterial_qdwym")
-texture = ExtResource("4_k3xsi")
-
-[node name="Attack" type="Node2D" parent="." unique_id=1796694160]
-script = ExtResource("5_doxku")
+[node name="Attack" type="Node" parent="."]
+script = ExtResource("4_atk")
 damage = 20
+attack_range = 1
 
-[node name="Resupply" type="Node2D" parent="." unique_id=1935043933]
-script = ExtResource("6_q00lq")
+[node name="Resupply" type="Node" parent="."]
+script = ExtResource("5_sup")
 
-[node name="ResourceBar" type="ProgressBar" parent="." unique_id=1539453042]
-offset_top = -200.0
-offset_right = 300.0
-offset_bottom = -115.0
+[node name="ResourceBar" type="ProgressBar" parent="."]
+offset_left = -18.0
+offset_top = -40.0
+offset_right = 18.0
+offset_bottom = -34.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
 show_percentage = false

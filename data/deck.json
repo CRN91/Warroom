@@ -1277,7 +1277,7 @@
               },
               {
                 "unit": "logistics",
-                "team": 2,
+                "team": 1,
                 "near": "player_capital",
                 "type": "spawn_unit"
               },
@@ -1428,17 +1428,13 @@
             ]
           },
           "choice_b": {
-            "label": "Bridge kit and tunnel charges (500)",
+            "label": "Tunnel charges ×2 (500)",
             "cost": 500,
             "pay_from": "pick_city",
             "effects": [
               {
-                "type": "grant_bridges",
-                "amount": 1
-              },
-              {
                 "type": "grant_tunnels",
-                "amount": 1
+                "amount": 2
               }
             ]
           },

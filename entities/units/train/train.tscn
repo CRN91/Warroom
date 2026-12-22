@@ -1,39 +1,52 @@
 [gd_scene format=3 uid="uid://cj4wxwm3todpa"]
 
-[ext_resource type="Script" uid="uid://dni4dd01uwr5a" path="res://entities/units/train/train.gd" id="1_68jl8"]
-[ext_resource type="Shader" uid="uid://b0hwel0n5b5n3" path="res://shaders/infantry.gdshader" id="2_fr42t"]
-[ext_resource type="Script" uid="uid://cdd4aj1bpxjab" path="res://entities/components/resources_comp.gd" id="3_o0ibc"]
-[ext_resource type="Texture2D" uid="uid://cnvshpasvfmb3" path="res://assets/train.png" id="3_xwl36"]
-[ext_resource type="Script" uid="uid://xeiu1kn70dig" path="res://entities/components/movement_comp.gd" id="4_omayn"]
-[ext_resource type="Script" uid="uid://bsdagsecf6mc4" path="res://entities/components/resupply_comp.gd" id="5_4cr84"]
+[ext_resource type="Script" path="res://entities/units/train/train.gd" id="1_script"]
+[ext_resource type="Script" path="res://entities/components/movement_comp.gd" id="2_move"]
+[ext_resource type="Script" path="res://entities/components/resources_comp.gd" id="3_res"]
+[ext_resource type="Script" path="res://entities/components/resupply_comp.gd" id="4_sup"]
+[ext_resource type="Shader" path="res://shaders/infantry.gdshader" id="5_shader"]
+[ext_resource type="Texture2D" path="res://assets/train.png" id="6_tex"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_flq6t"]
-shader = ExtResource("2_fr42t")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_unit"]
+resource_local_to_scene = true
+shader = ExtResource("5_shader")
 shader_parameter/origin_color = Color(1, 0, 1, 1)
-shader_parameter/new_color = Color(1, 1, 1, 1)
+shader_parameter/new_color = Color(0.198, 0.311, 0.113, 1)
 shader_parameter/tolerance = 0.1
 
-[node name="Train" type="Node2D" unique_id=577757589]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.1, 0.1, 0.1, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.2, 0.7, 0.3, 1)
+
+[node name="Train" type="Node2D"]
 scale = Vector2(7, 7)
-script = ExtResource("1_68jl8")
+script = ExtResource("1_script")
+unit_type = "train"
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1588922519]
-material = SubResource("ShaderMaterial_flq6t")
-texture = ExtResource("3_xwl36")
+[node name="Sprite2D" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_unit")
+texture = ExtResource("6_tex")
 
-[node name="Resources" type="Node2D" parent="." unique_id=2005096263]
-script = ExtResource("3_o0ibc")
+[node name="Movement" type="Node" parent="."]
+script = ExtResource("2_move")
+
+[node name="Resources" type="Node" parent="."]
+script = ExtResource("3_res")
+MAX_RESC = 100
 deplete_rate = 1
 
-[node name="Movement" type="Node2D" parent="." unique_id=199568021]
-script = ExtResource("4_omayn")
-
-[node name="Resupply" type="Node2D" parent="." unique_id=482926351]
-script = ExtResource("5_4cr84")
+[node name="Resupply" type="Node" parent="."]
+script = ExtResource("4_sup")
 supplier_rank = 2
 
-[node name="ResourceBar" type="ProgressBar" parent="." unique_id=92001829]
-offset_top = -200.0
-offset_right = 300.0
-offset_bottom = -115.0
+[node name="ResourceBar" type="ProgressBar" parent="."]
+offset_left = -18.0
+offset_top = -40.0
+offset_right = 18.0
+offset_bottom = -34.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
 show_percentage = false

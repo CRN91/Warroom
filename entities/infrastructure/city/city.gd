@@ -1,94 +1,71 @@
 extends Unit
 class_name City
 
-@export var hex_tile: Vector2i
-var is_capital: bool = false
-var original_texture: Texture2D
-var surrender_weeks: int = 0   # consecutive weeks cut off at zero stores
+## A capital or town hex. Generates supplies each week unless sieged by an
+## adjacent enemy combat unit, and can be captured when emptied or starved.
 
-func _ready():
+var is_capital: bool = false
+var surrender_weeks: int = 0
+
+func _ready() -> void:
 	_apply_team_shade()
 	update_ui()
 
 func next_day() -> bool:
-	var sieged := _is_sieged()
-	if sieged:
-		var starved = resource_comp.clock_cycle_depleting_only()
+	if _is_sieged():
+		var starved: bool = resource_comp.clock_cycle_depleting_only()
 		update_ui()
 		return starved
 
-	# Normal income, routed through the modifier system so cards can boost or
-	# cut a city's output (permanently, temporarily, player-only, this city only…).
 	var base_rate: int = resource_comp.replenish_rate
 	var rate: int = base_rate
-	if modifiers:
+	if modifiers != null:
 		rate = int(round(modifiers.get_value("city_income", float(base_rate), self)))
 
 	if rate > 0:
 		resource_comp.replenish(rate)
 		update_ui()
 		return false
-	else:
-		var starved = resource_comp.deplete(resource_comp.deplete_rate)
-		update_ui()
-		return starved
 
-# ── Cities don't move or act ──────────────────────────────────────────────────
+	var depleted: bool = resource_comp.deplete(resource_comp.deplete_rate)
+	update_ui()
+	return depleted
 
-func freeze(): pass
-func unfreeze(): pass
-func is_frozen(): return false
-func move_to(_hex): return # Cities can't move
+func freeze() -> void: pass
+func unfreeze() -> void: pass
+func is_frozen() -> bool: return false
+func move_to(_hex: Vector2i) -> void: pass
 
-func set_hex(hex):
+func set_hex(hex: Vector2i) -> void:
 	grid.disable_hex(hex)
-	return movement_comp.set_hex(hex, grid)
+	movement_comp.set_hex(hex, grid)
 
-# ── Team ──────────────────────────────────────────────────────────────────────
-
-func set_neutral():
-	team = 0
-	modulate = Color(0.6, 0.6, 0.6)
-
-func set_player():
-	team = 1
-	modulate = Color(1, 1, 1)
-	if has_node("Sprite2D") and original_texture:
-		$Sprite2D.texture = original_texture
-
-# ── Capturing ─────────────────────────────────────────────────────────────────
-
-func capture(new_team: int):
+func capture(new_team: int) -> void:
 	if is_capital:
-		var headline := "%s has fallen. The war is over." % name
-		Events.game_over.emit(team == 1, headline)
+		Events.game_over.emit(team == 1, "%s has fallen. The war is over." % name)
 		return
 
-	var prev := team
+	var prev: int = team
 	team = new_team
 	surrender_weeks = 0
-	# A captured city changes hands with half its CURRENT stores intact —
-	# a freshly stocked depot is a prize, an empty one is just ground.
 	resource_comp.resources = int(resource_comp.resources * 0.5)
 
-	if team == 1:
-		set_player()
-	elif team == 2 or team == 3:
-		set_enemy()
-	else:
-		set_neutral()
+	match team:
+		1: set_player()
+		2, 3: set_enemy()
+		_: set_neutral()
 	update_ui()
 
 	Events.city_captured.emit(self, new_team, prev)
 	Events.notify("%s captured." % name)
 
 func _is_sieged() -> bool:
-	if not grid:
+	if grid == null or get_hex() == null:
 		return false
-	for adj in HEX.axial_neighbours(get_hex()):
+	for adj: Vector2i in HEX.axial_neighbours(get_hex()):
 		if not grid.Grid.has(adj):
 			continue
-		var p = grid.get_piece(adj)
-		if p and Sides.hostile(team, p.team) and p.is_combatant():
+		var p := grid.get_piece(adj) as Unit
+		if p != null and Sides.hostile(team, p.team) and p.is_combatant():
 			return true
 	return false

@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/stats_panel.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/resource_icon.png" id="2_res"]
+[ext_resource type="Texture2D" path="res://assets/attack_icon.png" id="3_atk"]
+[ext_resource type="Texture2D" path="res://assets/drain_icon.png" id="4_drain"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_name"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_attack"]
+bg_color = Color(0.9, 0.35, 0.35, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_capacity"]
+bg_color = Color(0.4, 0.65, 1.0, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drain"]
+bg_color = Color(0.95, 0.85, 0.35, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="StatsPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(248, 0)
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 260.0
+offset_bottom = 180.0
+script = ExtResource("1_script")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="NameButton" type="Button" parent="VBox"]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxEmpty_name")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_name")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_name")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_name")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_name")
+text = "Unit Name"
+alignment = 0
+
+[node name="SupplyRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SupplyIcon" type="TextureRect" parent="VBox/SupplyRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 1
+texture = ExtResource("2_res")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SupplyBar" type="ProgressBar" parent="VBox/SupplyRow"]
+custom_minimum_size = Vector2(170, 14)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 1
+show_percentage = false
+
+[node name="VeterancyBox" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="AttackRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/AttackRow"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+mouse_filter = 1
+texture = ExtResource("3_atk")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AttackBar" type="ProgressBar" parent="VBox/VeterancyBox/AttackRow"]
+custom_minimum_size = Vector2(104, 10)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_styles/fill = SubResource("StyleBoxFlat_attack")
+show_percentage = false
+
+[node name="CapacityRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/CapacityRow"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+mouse_filter = 1
+texture = ExtResource("2_res")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CapacityBar" type="ProgressBar" parent="VBox/VeterancyBox/CapacityRow"]
+custom_minimum_size = Vector2(104, 10)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_styles/fill = SubResource("StyleBoxFlat_capacity")
+show_percentage = false
+
+[node name="DrainRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/DrainRow"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+mouse_filter = 1
+texture = ExtResource("4_drain")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DrainBar" type="ProgressBar" parent="VBox/VeterancyBox/DrainRow"]
+custom_minimum_size = Vector2(104, 10)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_styles/fill = SubResource("StyleBoxFlat_drain")
+show_percentage = false
+
+[node name="ActionLabel" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Action: Ready"
+
+[node name="ModeLabel" type="Label" parent="VBox"]
+modulate = Color(1, 1, 1, 0.8)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="FireModeButton" type="Button" parent="VBox"]
+layout_mode = 2
+toggle_mode = true
+text = "Fire Mode (1)"
+
+[connection signal="pressed" from="VBox/NameButton" to="." method="_on_name_button_pressed"]
+[connection signal="toggled" from="VBox/FireModeButton" to="." method="_on_fire_mode_button_toggled"]

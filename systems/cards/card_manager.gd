@@ -1,193 +1,230 @@
 extends Node
 class_name CardManager
 
-# Owns the deck lifecycle: builds the starting deck, draws one card per day on
-# the intel -> event -> decision loop, holds the scheduler for "happens N days
-# later" effects, and bridges the board to the story via triggers/conditions.
-#
-# Two mechanisms make the board and the card game one system:
-#
-#   trigger  — a card carries  "trigger": { "event": "...", <ctx matches>, ... }
-#              Board facts arrive via the Events bus (city_captured,
-#              rail_established, unit_died); any card whose trigger matches
-#              (and whose `requires` hold) is injected into the deck.
-#
-#   requires — a card carries  "requires": { <world condition>, ... }
-#              The card can only be drawn or triggered while the condition
-#              holds, e.g. an "armoured train" decision that only appears when
-#              a train actually exists on the board.
-#
-# Effects themselves are applied by CardResolver.
+## Owns the card deck, deck.json loading, daily intel -> event -> decision cycle,
+## board-triggered story cards, paid shop pacing, and scheduled delayed effects.
 
-@onready var deck: Deck = $Deck
-@onready var card_library: CardLibrary = $CardLibrary
-@onready var resolver: CardResolver = $CardResolver
-@onready var card_scripts: CardScripts = $CardScripts
+const DECK_PATH: String = "res://data/deck.json"
+const SHOP_SET: String = "supply_offers"
+const SHOP_PITY: int = 10      # guarantee a shop if none appeared in N weeks
+const SHOP_GAP_MIN: int = 4    # random delay before next paid shop
+const SHOP_GAP_MAX: int = 7
 
-var scheduled: Array = []              # [{ on_day:int, effect:Dictionary }]
 var s: GameServices
+var resolver: CardResolver
+var card_scripts: CardScripts
 
-# Board -> story triggers
-var watchers: Array = []               # card ids in the library that carry a "trigger"
-var fired: Dictionary = {}             # card_id -> true   (once-triggers already fired)
-var tally: Dictionary = {}             # card_id -> int    (running count toward trigger.count)
+# Loaded from deck.json
+var all_cards: Dictionary = {}   # card_id -> card Dictionary
+var sets: Dictionary = {}        # set_name -> set Dictionary
 
-# Paid shops: not in the starting deck — scheduled one at a time so they stay
-# occasional, and ALWAYS paid (there is no free acquisition in this game).
-const SHOP_SET := "supply_offers"
-const SHOP_PITY := 10                   # guarantee a shop if none has appeared in N weeks
-const SHOP_GAP_MIN := 4                 # otherwise the next random shop lands in 4..7 weeks
-const SHOP_GAP_MAX := 7
-var weeks_since_shop := 0
-var _shop_ids: Array = []
-var _last_shop_id := ""
+# Live run state
+var deck: Array[Dictionary] = []
+var scheduled: Array[Dictionary] = []   # [{ on_day: int, effect: Dictionary }]
+var watchers: Array[String] = []        # card ids that carry a "trigger"
+var fired: Dictionary = {}              # card_id -> true
+var tally: Dictionary = {}              # card_id -> int
+var battle_log: Array[String] = []      # surfaced in Field Report intel cards
 
-# Combat events queue up here (via Events.battle_event) and surface as a
-# field-report intel card instead of noisy toasts.
-var battle_log: Array = []
+var weeks_since_shop: int = 0
+var _shop_ids: Array[String] = []
+var _last_shop_id: String = ""
 
-func setup(services: GameServices):
+func setup(services: GameServices) -> void:
 	s = services
-	card_library.load_library()
+	resolver = CardResolver.new()
+	card_scripts = CardScripts.new()
 	resolver.setup(s)
 	card_scripts.setup(s)
 
-	var starting = card_library.build_starting_deck([
-		"ambient",        # recurring texture (weather, filler intel, supply)
-		"story_seeds",    # the per-run story openers
-	])
-	for card in starting:
-		deck.push(card)
+	_load_library()
+	for card: Dictionary in _build_starting_deck(["ambient", "story_seeds"]):
+		deck.append(card)
 
 	_index_watchers()
-	_shop_ids = card_library.get_set_card_ids(SHOP_SET)
+	_shop_ids = get_set_card_ids(SHOP_SET)
 	_schedule_next_shop()
 
-	# Board facts -> story triggers
 	Events.city_captured.connect(_on_city_captured)
-	Events.rail_established.connect(func(_route_id): notify("rail_established"))
-	Events.unit_died.connect(func(unit): notify("unit_died", { "team": unit.team }))
-	Events.battle_event.connect(func(m: String):
-		battle_log.append(m)
-		if battle_log.size() > 8: battle_log.pop_front()
+	Events.rail_established.connect(func(_route_id: int) -> void: notify("rail_established"))
+	Events.battle_event.connect(func(msg: String) -> void:
+		battle_log.append(msg)
+		if battle_log.size() > 8:
+			battle_log.pop_front()
 	)
 
-	print("CardManager: starting deck has %d cards, %d trigger-watchers." % [deck.size(), watchers.size()])
+# ── Library & deck helpers ────────────────────────────────────────────────────
 
-func _on_city_captured(_city: Node2D, by_team: int, prev_team: int) -> void:
-	if by_team == 1:
-		var ev := "enemy_city_captured" if prev_team == 2 else "neutral_city_captured"
-		notify(ev, { "by": 1 })
-	else:
-		notify("city_lost", { "by": by_team })
+func _load_library() -> void:
+	var file := FileAccess.open(DECK_PATH, FileAccess.READ)
+	if file == null:
+		push_error("CardManager: could not open %s" % DECK_PATH)
+		return
+	var json := JSON.new()
+	var err: Error = json.parse(file.get_as_text())
+	file.close()
+	if err != OK:
+		push_error("CardManager: JSON parse error: %s" % json.get_error_message())
+		return
+
+	sets = json.data["sets"]
+	all_cards.clear()
+	for set_name: String in sets:
+		for card: Dictionary in sets[set_name]["cards"]:
+			all_cards[str(card["id"])] = card
+
+func get_card(id: String) -> Dictionary:
+	if all_cards.has(id):
+		return (all_cards[id] as Dictionary).duplicate(true)
+	push_error("CardManager: unknown card id '%s'" % id)
+	return {}
+
+func get_set_card_ids(set_name: String) -> Array[String]:
+	var ids: Array[String] = []
+	if not sets.has(set_name):
+		push_error("CardManager: unknown set '%s'" % set_name)
+		return ids
+	for card: Dictionary in sets[set_name]["cards"]:
+		ids.append(str(card["id"]))
+	return ids
+
+func _build_starting_deck(chosen_sets: Array[String]) -> Array[Dictionary]:
+	var keyed: Array[Dictionary] = []
+	for set_name: String in chosen_sets:
+		if not sets.has(set_name) or not bool(sets[set_name].get("startable", false)):
+			continue
+		for card: Dictionary in sets[set_name]["cards"]:
+			var w: float = float(card.get("weight", 1.0))
+			var k: float = 0.0 if w <= 0.0 else pow(randf(), 1.0 / w)
+			keyed.append({ "k": k, "card": card.duplicate(true) })
+
+	keyed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["k"]) > float(b["k"]))
+	var result: Array[Dictionary] = []
+	for entry: Dictionary in keyed:
+		result.append(entry["card"])
+	return result
+
+func inject_card(card: Dictionary, position: String = "random") -> void:
+	if card.is_empty():
+		return
+	match position:
+		"front": deck.push_front(card)
+		"soon":  deck.insert(mini(2, deck.size()), card)
+		"back":  deck.push_back(card)
+		_:       deck.insert(randi() % (deck.size() + 1), card)
+
+func remove_card_by_id(id: String) -> void:
+	for i: int in range(deck.size() - 1, -1, -1):
+		if str(deck[i].get("id", "")) == id:
+			deck.remove_at(i)
+
+func has_card_id(id: String) -> bool:
+	for c: Dictionary in deck:
+		if str(c.get("id", "")) == id:
+			return true
+	return false
+
+# ── Scheduling & triggers ─────────────────────────────────────────────────────
 
 func _index_watchers() -> void:
 	watchers.clear()
-	for id in card_library.all_cards:
-		if card_library.all_cards[id].has("trigger"):
+	for id: String in all_cards:
+		if (all_cards[id] as Dictionary).has("trigger"):
 			watchers.append(id)
 
-# ── Scheduling ────────────────────────────────────────────────────────────────
+func schedule_effect(effect: Dictionary, after_days: int) -> void:
+	scheduled.append({ "on_day": s.turn.day + after_days, "effect": effect })
 
-func schedule_effect(effect: Dictionary, after_days) -> void:
-	scheduled.append({ "on_day": s.turn.day + int(after_days), "effect": effect })
-
-func schedule_card(id: String, after_days, position: String = "soon") -> void:
+func schedule_card(id: String, after_days: int, position: String = "soon") -> void:
 	schedule_effect({ "type": "inject_cards", "ids": [id], "position": position }, after_days)
 
 func check_pending(day: int) -> void:
 	_check_day_triggers(day)
-	for i in range(scheduled.size() - 1, -1, -1):
-		if scheduled[i]["on_day"] <= day:
+	for i: int in range(scheduled.size() - 1, -1, -1):
+		if int(scheduled[i]["on_day"]) <= day:
 			resolver.resolve([scheduled[i]["effect"]])
 			scheduled.remove_at(i)
 
-# ── Board events ──────────────────────────────────────────────────────────────
+func _on_city_captured(_city: Node2D, by_team: int, prev_team: int) -> void:
+	if by_team == 1:
+		var ev: String = "enemy_city_captured" if prev_team == 2 else "neutral_city_captured"
+		notify(ev, { "by": 1 })
+	else:
+		notify("city_lost", { "by": by_team })
 
 func notify(event: String, ctx: Dictionary = {}) -> void:
-	var world := _world()
-	for id in watchers:
-		var card: Dictionary = card_library.all_cards[id]
+	var world: Dictionary = _world()
+	for id: String in watchers:
+		var card: Dictionary = all_cards[id]
 		var trig: Dictionary = card.get("trigger", {})
-		if str(trig.get("event", "")) != event:
+		if str(trig.get("event", "")) != event or fired.has(id):
 			continue
-		if fired.has(id):
+		if not _trigger_ctx_matches(trig, ctx) or not _requires_met(card, world):
 			continue
-		if not _trigger_ctx_matches(trig, ctx):
-			continue
-		if not _requires_met(card, world):
-			continue
-		# A trigger with "count": N fires only on the Nth matching event.
 		var need: int = int(trig.get("count", 1))
 		tally[id] = int(tally.get(id, 0)) + 1
-		if tally[id] < need:
+		if int(tally[id]) < need:
 			continue
-		deck.inject(card_library.get_card(id), str(trig.get("position", "soon")))
+		inject_card(get_card(id), str(trig.get("position", "soon")))
 		if bool(trig.get("once", true)):
 			fired[id] = true
 
 func _trigger_ctx_matches(trig: Dictionary, ctx: Dictionary) -> bool:
-	# Every key on the trigger besides the reserved ones must equal the ctx value.
-	# e.g. { "event": "city_captured", "by": 1 }  requires ctx["by"] == 1.
 	var reserved := ["event", "position", "once", "count", "requires"]
-	for k in trig.keys():
-		if k in reserved:
+	for k: Variant in trig.keys():
+		var ks: String = str(k)
+		if ks in reserved:
 			continue
-		if str(ctx.get(k, "")) != str(trig[k]):
+		if str(ctx.get(ks, "")) != str(trig[ks]):
 			return false
 	return true
 
 func _check_day_triggers(day: int) -> void:
-	var world := _world()
-	for id in watchers:
-		var card: Dictionary = card_library.all_cards[id]
+	var world: Dictionary = _world()
+	for id: String in watchers:
+		var card: Dictionary = all_cards[id]
 		var trig: Dictionary = card.get("trigger", {})
-		if str(trig.get("event", "")) != "day":
+		if str(trig.get("event", "")) != "day" or fired.has(id):
 			continue
-		if fired.has(id):
+		if int(trig.get("day", 0)) > day or not _requires_met(card, world):
 			continue
-		if int(trig.get("day", 0)) > day:
-			continue
-		if not _requires_met(card, world):
-			continue
-		deck.inject(card_library.get_card(id), str(trig.get("position", "soon")))
+		inject_card(get_card(id), str(trig.get("position", "soon")))
 		fired[id] = true
 
-# ── Drawing ───────────────────────────────────────────────────────────────────
+# ── Drawing & resolving ───────────────────────────────────────────────────────
 
-func draw_daily_card(day: int):
-	# Pity: if it's been too long since a shop, make sure one is queued up front.
+func doctrine_offer() -> Dictionary:
+	return get_card("doctrine_choice")
+
+func draw_daily_card(day: int) -> Dictionary:
 	if weeks_since_shop >= SHOP_PITY:
 		_force_shop()
 
-	var order = ["intel", "event", "decision"]
+	var order := ["intel", "event", "decision"]
 	var required: String = order[(day - 1) % 3] if day > 0 else "intel"
+	var world: Dictionary = _world()
 
-	var world := _world()
-	var drawn = null
-	for i in range(deck.size()):
-		var card = deck.queue[i]
-		if card.get("type", "") != required:
+	var drawn: Dictionary = {}
+	for i: int in range(deck.size()):
+		var card: Dictionary = deck[i]
+		if str(card.get("type", "")) != required or not _requires_met(card, world):
 			continue
-		# Gated cards (requires not currently met) stay in the deck for later.
-		if not _requires_met(card, world):
-			continue
-		deck.queue.remove_at(i)
+		deck.remove_at(i)
 		drawn = card
 		break
-	if drawn == null:
+
+	if drawn.is_empty():
 		drawn = _filler_card(required)
 
-	# Intel cards can carry live reconnaissance instead of canned text.
 	if drawn.has("dynamic_text"):
 		drawn = drawn.duplicate(true)
-		if str(drawn["dynamic_text"]) == "war_report":
+		var report_key: String = str(drawn["dynamic_text"])
+		if report_key == "war_report":
 			drawn["text"] = IntelGenerator.war_report(battle_log)
 			battle_log.clear()
 		else:
-			drawn["text"] = IntelGenerator.generate(str(drawn["dynamic_text"]), s.board)
+			drawn["text"] = IntelGenerator.generate(report_key, s.board)
 
-	# Pity bookkeeping: reset when a shop surfaces, otherwise count the week.
 	if _is_shop(drawn):
 		weeks_since_shop = 0
 	else:
@@ -197,9 +234,8 @@ func draw_daily_card(day: int):
 func _filler_card(required: String) -> Dictionary:
 	match required:
 		"intel":
-			# Fighting last week? File the field report. Otherwise recon reports.
 			if not battle_log.is_empty():
-				var text := IntelGenerator.war_report(battle_log)
+				var text: String = IntelGenerator.war_report(battle_log)
 				battle_log.clear()
 				return { "id": "filler_war_report", "type": "intel", "text": text, "effects": [] }
 			return { "id": "filler_intel", "type": "intel",
@@ -213,44 +249,42 @@ func _filler_card(required: String) -> Dictionary:
 				"choice_a": { "label": "Sign", "effects": [] },
 				"choice_b": { "label": "Set aside", "effects": [] } }
 
-# ── Resolving ─────────────────────────────────────────────────────────────────
-
 func resolve_drawn(card: Dictionary) -> void:
-	if card.get("type", "") == "decision":
+	if str(card.get("type", "")) == "decision":
 		return
 	if card.has("effects"):
 		resolver.resolve(card["effects"])
 
-func resolve_choice(card_data: Dictionary, choice: String):
-	# Accepts any choice_* key (yes/no and multi-choice).
+func resolve_effects(effects: Array) -> void:
+	resolver.resolve(effects)
+
+func resolve_choice(card_data: Dictionary, choice: String) -> void:
 	if not (choice.begins_with("choice_") and card_data.has(choice)):
 		return
 
-	var ch = card_data[choice]
-	var cost := int(ch.get("cost", 0))
-	var effects = ch.get("effects", [])
+	var ch: Dictionary = card_data[choice]
+	var cost: int = int(ch.get("cost", 0))
+	var effects: Array = ch.get("effects", [])
 
-	if cost > 0 and ch.get("pay_from", "pick_city") == "pick_city":
-		var eligible_cities = []
-		for c in s.board.cities:
-			if c.team == 1 and c.get_resources() >= cost:
-				eligible_cities.append(c)
-
-		if eligible_cities.size() == 1:
-			s.board.execute_purchase(eligible_cities[0], cost, effects)
-		elif eligible_cities.size() > 1:
-			s.ui.show_city_picker(eligible_cities, cost,
-				func(city): s.board.execute_purchase(city, cost, effects))
+	if cost > 0 and str(ch.get("pay_from", "pick_city")) == "pick_city":
+		var eligible: Array[City] = []
+		for c: City in s.board.cities:
+			if is_instance_valid(c) and c.team == 1 and c.get_resources() >= cost:
+				eligible.append(c)
+		if eligible.size() == 1:
+			s.board.execute_purchase(eligible[0], cost, effects)
+		elif eligible.size() > 1:
+			s.ui.show_city_picker(eligible, cost,
+				func(city: City) -> void: s.board.execute_purchase(city, cost, effects))
 		else:
 			Events.notify("No city can afford that.")
 	else:
 		resolver.resolve(effects)
 
-	# Recycle a paid shop: queue the next random shop a few weeks out so they recur.
 	if _is_shop(card_data):
 		_schedule_next_shop()
 
-# ── Conditions / world snapshot ───────────────────────────────────────────────
+# ── Conditions & shops ────────────────────────────────────────────────────────
 
 func _world() -> Dictionary:
 	return {
@@ -260,55 +294,38 @@ func _world() -> Dictionary:
 		"unit_count": s.board.units.size(),
 		"city_count": s.board.cities.size(),
 		"train_count": s.board.trains.size(),
-		"train_exists": s.board.trains.size() > 0,
+		"train_exists": not s.board.trains.is_empty(),
 		"rail_count": s.rail_network.rail_hexes.size(),
-		"bridge_count": _bridge_count(),
 		"weather": s.weather.weather_name,
 		"by_type": s.board.unit_counts_by_type(),
 	}
 
-func _bridge_count() -> int:
-	var n := 0
-	for k in s.terrain.river.keys():
-		if s.terrain.river[k].get("bridge", false):
-			n += 1
-	return n
-
 func _requires_met(card: Dictionary, world: Dictionary) -> bool:
 	var req: Dictionary = card.get("requires", {})
-	for key in req.keys():
+	for key: Variant in req.keys():
 		if not _one_requirement(str(key), req[key], world):
 			return false
 	return true
 
-func _one_requirement(key: String, want, world: Dictionary) -> bool:
+func _one_requirement(key: String, want: Variant, world: Dictionary) -> bool:
 	match key:
-		"train_exists":
-			return bool(world["train_exists"]) == bool(want)
-		"has_unit_type":
-			return int(world["by_type"].get(str(want), 0)) > 0
-		"chain_active":
-			return _chain_active(str(want))
-		"min_day":
-			return int(world["day"]) >= int(want)
-		"max_day":
-			return int(world["day"]) <= int(want)
-		"weather":
-			return str(world["weather"]) == str(want)
-		"season":
-			return str(world["season"]) == str(want)
+		"train_exists":  return bool(world["train_exists"]) == bool(want)
+		"has_unit_type": return int((world["by_type"] as Dictionary).get(str(want), 0)) > 0
+		"chain_active":  return _chain_active(str(want))
+		"min_day":       return int(world["day"]) >= int(want)
+		"max_day":       return int(world["day"]) <= int(want)
+		"weather":       return str(world["weather"]) == str(want)
+		"season":        return str(world["season"]) == str(want)
 		_:
-			# Generic numeric fact (unit_count, rail_count, bridge_count, ...).
-			# want can be a bare number (treated as >=) or { ">=": n }, { "<": n }, etc.
 			if not world.has(key):
 				return true
-			var have = world[key]
-			if typeof(want) == TYPE_DICTIONARY:
-				for op in want.keys():
-					if not _cmp(float(have), str(op), float(want[op])):
+			var have: float = float(world[key])
+			if want is Dictionary:
+				for op: Variant in (want as Dictionary).keys():
+					if not _cmp(have, str(op), float(want[op])):
 						return false
 				return true
-			return float(have) >= float(want)
+			return have >= float(want)
 
 func _cmp(a: float, op: String, b: float) -> bool:
 	match op:
@@ -321,43 +338,34 @@ func _cmp(a: float, op: String, b: float) -> bool:
 	return false
 
 func _chain_active(set_name: String) -> bool:
-	# A storyline counts as "active" if any of its cards are currently in the deck.
-	for id in card_library.get_set_card_ids(set_name):
-		for c in deck.queue:
-			if c.get("id", "") == id:
-				return true
+	for id: String in get_set_card_ids(set_name):
+		if has_card_id(id):
+			return true
 	return false
 
-func doctrine_offer() -> Dictionary:
-	## The first decision of every run, read from deck.json (set "opening").
-	## It is not in the draw pile, so it can never come back.
-	return card_library.get_card("doctrine_choice")
-
-# ── Shops & offers ────────────────────────────────────────────────────────────
-
-func _is_shop(card) -> bool:
-	return card != null and card.get("id", "") in _shop_ids
+func _is_shop(card: Dictionary) -> bool:
+	return not card.is_empty() and str(card.get("id", "")) in _shop_ids
 
 func _pick_shop_id() -> String:
-	# Avoid offering the same shop twice in a row (no more endless rail yards).
-	var pool := _shop_ids.filter(func(id): return id != _last_shop_id)
+	var pool: Array[String] = []
+	for id: String in _shop_ids:
+		if id != _last_shop_id:
+			pool.append(id)
 	if pool.is_empty():
 		pool = _shop_ids
-	var id: String = pool[randi() % pool.size()]
-	_last_shop_id = id
-	return id
+	var pick: String = pool[randi() % pool.size()]
+	_last_shop_id = pick
+	return pick
 
 func _schedule_next_shop() -> void:
-	# Queue one random paid shop a few weeks out (the "recycle").
 	if _shop_ids.is_empty():
 		return
 	schedule_card(_pick_shop_id(), randi_range(SHOP_GAP_MIN, SHOP_GAP_MAX), "soon")
 
 func _force_shop() -> void:
-	# Pity backstop: drop a shop in now if we've gone too long without one.
 	if _shop_ids.is_empty():
 		return
 	var id: String = _pick_shop_id()
-	if not deck.has_id(id):
-		deck.inject(card_library.get_card(id), "front")
+	if not has_card_id(id):
+		inject_card(get_card(id), "front")
 	weeks_since_shop = 0
