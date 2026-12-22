@@ -245,10 +245,10 @@ func _handle_supply_transfer(active_unit: Unit, other: Unit) -> void:
 
 func _handle_movement_command(unit: Unit, target_hex: Vector2i) -> void:
 	var mc: Movement = unit.movement_comp
-	var add_waypoint: bool = Input.is_key_pressed(KEY_SHIFT) and (mc.goal != null or not mc.path.is_empty())
+	var extending: bool = mc.goal != null or not mc.path.is_empty()
 	var passable: Array = _passable_for_pathing()
 
-	if not add_waypoint:
+	if not extending:
 		var probe: Array[Vector2i] = _routed_path(unit.get_hex(), target_hex, passable)
 		if probe.size() < 2 and unit.get_hex() != target_hex:
 			Events.notify("No route to that hex.")
@@ -258,14 +258,18 @@ func _handle_movement_command(unit: Unit, target_hex: Vector2i) -> void:
 		return
 
 	var start_hex: Vector2i = unit.get_hex()
+	var route_start: Vector2i = mc.goal if mc.goal != null else mc.path.back()
+	var next_leg: Array[Vector2i] = _routed_path(route_start, target_hex, passable)
+	if next_leg.size() < 2 and route_start != target_hex:
+		Events.notify("No route to that hex.")
+		return
+
 	if mc.goal != null:
 		var first_leg: Array[Vector2i] = _routed_path(start_hex, mc.goal, passable)
 		for i: int in range(1, first_leg.size()):
 			mc.path.append(first_leg[i])
 		mc.goal = null
 
-	var route_start: Vector2i = mc.path.back() if not mc.path.is_empty() else start_hex
-	var next_leg: Array[Vector2i] = _routed_path(route_start, target_hex, passable)
 	for i: int in range(1, next_leg.size()):
 		mc.path.append(next_leg[i])
 	unit.refresh_intent()
@@ -280,7 +284,7 @@ func _passable_for_pathing() -> Array:
 	var passable: Array = []
 	for h: Vector2i in s.grid.Grid:
 		var p: Node2D = s.board.get_piece(h)
-		if p != null and not (p is City):
+		if p != null:
 			passable.append(h)
 	return passable
 

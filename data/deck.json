@@ -21,7 +21,7 @@
         {
           "id": "intel_recon_weakness",
           "type": "intel",
-          "text": "Recon spots a gap in the enemy line. For a few days their attacks will land softer.",
+          "text": "Recon spots a gap in the enemy line. For a few weeks their attacks will land softer.",
           "protected": false,
           "effects": [
             {
@@ -31,7 +31,7 @@
               "op": "mul",
               "value": 0.8,
               "scope": "enemy",
-              "duration_days": 3,
+              "duration_weeks": 3,
               "source": "intel_recon_weakness"
             }
           ]
@@ -86,7 +86,7 @@
                   "op": "set",
                   "value": 1,
                   "scope": "ground",
-                  "duration_days": 2
+                  "duration_weeks": 2
                 },
                 {
                   "id": "snow_income",
@@ -94,7 +94,7 @@
                   "op": "mul",
                   "value": 0.6,
                   "scope": "all",
-                  "duration_days": 2
+                  "duration_weeks": 2
                 }
               ]
             }
@@ -116,7 +116,7 @@
               "op": "set",
               "value": 1,
               "scope": "supplier",
-              "duration_days": 2,
+              "duration_weeks": 2,
               "tags": [
                 "weather"
               ],
@@ -158,7 +158,7 @@
               "op": "set",
               "value": 1,
               "scope": "all",
-              "duration_days": 1,
+              "duration_weeks": 1,
               "source": "event_winter_truce"
             },
             {
@@ -186,7 +186,7 @@
               "op": "add",
               "value": 5,
               "scope": "player",
-              "duration_days": 4,
+              "duration_weeks": 4,
               "source": "event_supply_drop"
             }
           ]
@@ -194,13 +194,13 @@
         {
           "id": "event_enemy_offensive",
           "type": "event",
-          "text": "Enemy guns open up all along the line. Expect a hard few days.",
+          "text": "Enemy guns open up all along the line. Expect a hard few weeks.",
           "protected": false,
           "effects": [
             {
               "type": "script",
               "fn": "enemy_offensive",
-              "days": 4
+              "weeks": 4
             }
           ]
         },
@@ -228,7 +228,7 @@
             {
               "type": "script",
               "fn": "harsh_winter",
-              "days": 3
+              "weeks": 3
             }
           ],
           "requires": {
@@ -278,7 +278,7 @@
                 "op": "mul",
                 "value": 0.75,
                 "scope": "enemy",
-                "duration_days": 3,
+                "duration_weeks": 3,
                 "source": "decision_artillery_barrage"
               }
             ]
@@ -328,7 +328,7 @@
               {
                 "type": "delayed_card",
                 "id": "event_partisan_anger",
-                "after_days": 6
+                "after_weeks": 6
               }
             ]
           }
@@ -445,7 +445,7 @@
                 "op": "mul",
                 "value": 0.8,
                 "scope": "player",
-                "duration_days": 6,
+                "duration_weeks": 6,
                 "source": "harwick_leave"
               },
               {
@@ -462,7 +462,7 @@
             "effects": [
               {
                 "id": "intel_unrest",
-                "after_days": 13,
+                "after_weeks": 13,
                 "type": "delayed_card"
               }
             ]
@@ -576,7 +576,7 @@
               },
               {
                 "type": "delayed_effect",
-                "after_days": 7,
+                "after_weeks": 7,
                 "effect": {
                   "type": "set_state",
                   "key": "prepared_for_winter",
@@ -590,11 +590,11 @@
             "effects": [
               {
                 "type": "delayed_effect",
-                "after_days": 7,
+                "after_weeks": 7,
                 "effect": {
                   "type": "script",
                   "fn": "harsh_winter",
-                  "days": 3
+                  "weeks": 3
                 }
               }
             ]
@@ -653,7 +653,7 @@
                 "event_bear_raid"
               ],
               "position": "soon",
-              "after_days": 6,
+              "after_weeks": 6,
               "type": "inject_cards"
             }
           ]
@@ -684,7 +684,7 @@
             },
             {
               "id": "decision_mutineers",
-              "after_days": 35,
+              "after_weeks": 35,
               "type": "delayed_card"
             }
           ]
@@ -795,7 +795,7 @@
               {
                 "type": "delayed_card",
                 "id": "event_archaeologist_arrives",
-                "after_days": 8
+                "after_weeks": 8
               }
             ]
           }
@@ -809,7 +809,7 @@
             {
               "type": "delayed_card",
               "id": "decision_relic_activate",
-              "after_days": 4,
+              "after_weeks": 4,
               "position": "soon"
             }
           ]
@@ -936,7 +936,7 @@
               {
                 "type": "delayed_card",
                 "id": "event_armed_rebels",
-                "after_days": 5
+                "after_weeks": 5
               }
             ]
           },
@@ -985,7 +985,7 @@
               {
                 "type": "delayed_card",
                 "id": "event_armed_rebels",
-                "after_days": 4
+                "after_weeks": 4
               }
             ]
           },
@@ -999,7 +999,7 @@
                 "op": "mul",
                 "value": 0.9,
                 "scope": "player",
-                "duration_days": 10,
+                "duration_weeks": 10,
                 "source": "decision_city_refuses"
               }
             ]
@@ -1120,8 +1120,8 @@
           "text": "Foreign attachés have gone quiet. Our embassies report a coalition forming behind the enemy — money, rifles, promises. Their fleet could sail within the year.",
           "protected": false,
           "trigger": {
-            "event": "day",
-            "day": 16,
+            "event": "week",
+            "week": 16,
             "position": "soon"
           },
           "effects": []
@@ -1132,8 +1132,8 @@
           "text": "The coalition is real. Recruitment surges across three borders, and their armies drill together. Agents speak of a land dreadnought — an armoured monster the size of a church.",
           "protected": false,
           "trigger": {
-            "event": "day",
-            "day": 30,
+            "event": "week",
+            "week": 30,
             "position": "soon"
           },
           "effects": []
@@ -1144,8 +1144,8 @@
           "text": "Coalition convoys are at sea. Best estimate puts their landing within eight weeks. Win this war before they do — or be ready to destroy what comes ashore.",
           "protected": false,
           "trigger": {
-            "event": "day",
-            "day": 44,
+            "event": "week",
+            "week": 44,
             "position": "soon"
           },
           "effects": []
@@ -1156,8 +1156,8 @@
           "text": "Orange colours fly over the enemy's port roads. The coalition expedition has landed — and something vast moves at its centre. Destroy the expedition, or take the capital.",
           "protected": true,
           "trigger": {
-            "event": "day",
-            "day": 52,
+            "event": "week",
+            "week": 52,
             "position": "front"
           },
           "effects": [
@@ -1378,7 +1378,7 @@
           "id": "shop_rail_yard",
           "type": "decision",
           "protected": false,
-          "text": "A rail yard offers rolling stock. Stock up now, or wait for a better day?",
+          "text": "A rail yard offers rolling stock. Stock up now, or wait for a better week?",
           "choice_a": {
             "label": "Train + 5 rails (1000)",
             "cost": 1000,

@@ -6,6 +6,7 @@ class_name Unit
 
 const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
 const CUT_OFF_ICON: Texture2D = preload("res://assets/drain_icon.png")
+const HEX_DANGER_TEX: Texture2D = preload("res://assets/hexdanger.png")
 
 # Recolor-shader team colors (sprites use magenta as the mask color)
 const SHADE_PLAYER := Color(0.198, 0.311, 0.113, 1.0)
@@ -304,9 +305,8 @@ func _draw() -> void:
 
 func _draw_crosshair(target_pos: Vector2, h: float, thickness: float, color: Color) -> void:
 	_draw_arrow(Vector2.ZERO, target_pos * 0.75, color, thickness)
-	draw_arc(target_pos, h * 0.04, 0.0, TAU, 16, color, thickness / 1.5)
-	draw_line(target_pos - Vector2(h * 0.055, 0.0), target_pos + Vector2(h * 0.055, 0.0), color, thickness / 1.5)
-	draw_line(target_pos - Vector2(0.0, h * 0.055), target_pos + Vector2(0.0, h * 0.055), color, thickness / 1.5)
+	var hex_size_vec := Vector2(h, h * 1.16)
+	draw_texture_rect(HEX_DANGER_TEX, Rect2(target_pos - hex_size_vec * 0.5, hex_size_vec), false)
 
 func _draw_arrow(start: Vector2, end: Vector2, color: Color, thickness: float) -> void:
 	if start.distance_to(end) < 1.0:
