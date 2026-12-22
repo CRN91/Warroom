@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c8vi2am3s67xx"]
 
-[ext_resource type="Script" path="res://ui/main_menu/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://dfjncac1h348h" path="res://ui/main_menu/main_menu.gd" id="1_menu"]
 
 [node name="MainMenu" type="Control" unique_id=778283610]
 layout_mode = 3
@@ -49,10 +49,12 @@ layout_mode = 2
 text = "New Game"
 
 [node name="ContinueGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1464853192]
+visible = false
 layout_mode = 2
 text = "Continue"
 
 [node name="ControlsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=213181341]
+visible = false
 layout_mode = 2
 text = "Controls"
 

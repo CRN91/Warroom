@@ -6,7 +6,7 @@ class_name ModifierManager
 ##   modifiers.get_value("attack", base_damage, unit)
 
 var mods: Array[Dictionary] = []
-var current_day: int = 0
+var current_week: int = 0
 var _next_auto: int = 0
 
 func add_modifier(data: Dictionary) -> void:
@@ -21,9 +21,9 @@ func add_modifier(data: Dictionary) -> void:
 	if not m.has("scope"): m["scope"] = "all"
 	if not m.has("tags"):  m["tags"] = []
 
-	var dur: int = int(m.get("duration_days", -1))
-	m["expires_on"] = -1 if dur < 0 else current_day + dur
-	m.erase("duration_days")
+	var dur: int = int(m.get("duration_weeks", -1))
+	m["expires_on"] = -1 if dur < 0 else current_week + dur
+	m.erase("duration_weeks")
 
 	if not m.has("id") or str(m["id"]) == "":
 		m["id"] = "%s_%s_%d" % [m["stat"], m["scope"], _next_auto]
@@ -45,11 +45,11 @@ func remove_by_tag(tag: String) -> void:
 		if tag in (mods[i].get("tags", []) as Array):
 			mods.remove_at(i)
 
-func tick(day: int) -> void:
-	current_day = day
+func tick(week: int) -> void:
+	current_week = week
 	for i: int in range(mods.size() - 1, -1, -1):
-		var exp_day: int = int(mods[i]["expires_on"])
-		if exp_day != -1 and day >= exp_day:
+		var exp_week: int = int(mods[i]["expires_on"])
+		if exp_week != -1 and week >= exp_week:
 			mods.remove_at(i)
 
 # ── Queries ───────────────────────────────────────────────────────────────────
@@ -124,10 +124,10 @@ func _unit_type(u: Unit) -> String:
 	return "combatant" if u.is_combatant() else "supplier"
 
 func describe() -> Array[String]:
-	var lines: Array[String] = []
+	var debug_lines: Array[String] = []
 	for m: Dictionary in mods:
-		var exp_day: int = int(m["expires_on"])
-		var dur: String = "perm" if exp_day == -1 else "until w%d" % exp_day
+		var exp_week: int = int(m["expires_on"])
+		var dur: String = "perm" if exp_week == -1 else "until w%d" % exp_week
 		var sym: String = str({"add": "+", "mul": "x", "set": "="}.get(m["op"], "?"))
-		lines.append("%s %s%s [%s] (%s)" % [m["stat"], sym, str(m["value"]), m["scope"], dur])
-	return lines
+		debug_lines.append("%s %s%s [%s] (%s)" % [m["stat"], sym, str(m["value"]), m["scope"], dur])
+	return debug_lines

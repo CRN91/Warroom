@@ -6,7 +6,7 @@ class_name UIManager
 ## Layout and styling live in ui.tscn and ui/warroom_theme.tres — this script
 ## only updates text/state and forwards user actions via signals.
 
-signal next_day_requested
+signal next_week_requested
 signal card_choice_made(card_data: Dictionary, choice: String)
 signal fire_mode_toggled(active: bool)
 
@@ -41,7 +41,7 @@ func setup(services: GameServices) -> void:
 	rename_dialog.piece_renamed.connect(func(_p: Node2D) -> void: refresh_stats())
 	city_picker.closed.connect(func() -> void: set_decision_pending(false))
 
-	Events.day_advanced.connect(func(_d: int) -> void: refresh_top_bar())
+	Events.week_advanced.connect(func(_d: int) -> void: refresh_top_bar())
 	Events.weather_changed.connect(func(_w: String) -> void: refresh_top_bar())
 	Events.toast.connect(show_toast)
 	Events.decision_pending.connect(set_decision_pending)
@@ -62,7 +62,7 @@ func refresh_top_bar() -> void:
 	var weather_part: String = "" if w_name == "clear" else "   •   %s" % w_name.capitalize()
 	var held_pct: int = int(round(s.control.territory_share(1) * 100.0)) if s.control != null else 0
 	top_bar_lbl.text = "Week %d   •   %s (%s)%s   •   %d%% held" % [
-		s.turn.day, s.weather.date_string(), s.weather.current_season().capitalize(), weather_part, held_pct
+		s.turn.week, s.weather.date_string(), s.weather.current_season().capitalize(), weather_part, held_pct
 	]
 
 func refresh_stock() -> void:
@@ -105,15 +105,15 @@ func show_city_picker(eligible_cities: Array, cost: int, on_pick: Callable) -> v
 	set_decision_pending(true)
 	city_picker.open(eligible_cities, cost, on_pick)
 
-func show_game_over(player_lost: bool, day: int, headline: String = "") -> void:
+func show_game_over(player_lost: bool, week: int, headline: String = "") -> void:
 	var held: int = 0
 	for c: Node in s.board.cities:
 		if is_instance_valid(c) and (c as Unit).team == 1:
 			held += 1
 	var territory: int = int(round(s.control.territory_share(1) * 100.0)) if s.control != null else 0
-	game_over_screen.open(player_lost, day, headline, held, territory)
+	game_over_screen.open(player_lost, week, headline, held, territory)
 
-func on_day_finished() -> void:
+func on_week_finished() -> void:
 	if stats_panel.visible:
 		refresh_stats()
 	_refresh_debug()
@@ -151,14 +151,14 @@ func toggle_debug() -> void:
 func _refresh_debug() -> void:
 	if not debug_lbl.visible or s == null:
 		return
-	var lines: Array[String] = ["WEATHER: %s" % s.weather.weather_name, "── active modifiers ──"]
+	var debug_lines: Array[String] = ["WEATHER: %s" % s.weather.weather_name, "── active modifiers ──"]
 	var desc: Array[String] = s.modifiers.describe()
 	if desc.is_empty():
-		lines.append("(none)")
+		debug_lines.append("(none)")
 	else:
-		lines.append_array(desc)
-	lines.append("── deck: %d cards ──" % s.card_manager.deck.size())
-	debug_lbl.text = "\n".join(lines)
+		debug_lines.append_array(desc)
+	debug_lines.append("── deck: %d cards ──" % s.card_manager.deck.size())
+	debug_lbl.text = "\n".join(debug_lines)
 
 # ── Mouse shield ──────────────────────────────────────────────────────────────
 
@@ -169,7 +169,7 @@ func is_mouse_over_ui() -> bool:
 # ── Signal handlers (wired in ui.tscn) ────────────────────────────────────────
 
 func _on_end_turn_pressed() -> void:
-	next_day_requested.emit()
+	next_week_requested.emit()
 
 func _on_card_chosen(card_data: Dictionary, choice: String) -> void:
 	set_decision_pending(false)

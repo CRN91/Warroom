@@ -1,34 +1,34 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bb3rqi0gok2ae"]
 
-[ext_resource type="Script" path="res://ui/hud/stats_panel.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/resource_icon.png" id="2_res"]
-[ext_resource type="Texture2D" path="res://assets/attack_icon.png" id="3_atk"]
-[ext_resource type="Texture2D" path="res://assets/drain_icon.png" id="4_drain"]
+[ext_resource type="Script" uid="uid://c0x3l4ounfpum" path="res://ui/hud/stats_panel.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dchcnyatwdv6j" path="res://assets/resource_icon.png" id="2_res"]
+[ext_resource type="Texture2D" uid="uid://ci8j20uhsi0u7" path="res://assets/attack_icon.png" id="3_atk"]
+[ext_resource type="Texture2D" uid="uid://cx073uqa6h4uj" path="res://assets/drain_icon.png" id="4_drain"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_name"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_attack"]
-bg_color = Color(0.9, 0.35, 0.35, 1.0)
+bg_color = Color(0.9, 0.35, 0.35, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_capacity"]
-bg_color = Color(0.4, 0.65, 1.0, 1.0)
+bg_color = Color(0.4, 0.65, 1, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drain"]
-bg_color = Color(0.95, 0.85, 0.35, 1.0)
+bg_color = Color(0.95, 0.85, 0.35, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="StatsPanel" type="PanelContainer"]
+[node name="StatsPanel" type="PanelContainer" unique_id=2137284755]
 custom_minimum_size = Vector2(248, 0)
 offset_left = 12.0
 offset_top = 12.0
@@ -36,35 +36,34 @@ offset_right = 260.0
 offset_bottom = 180.0
 script = ExtResource("1_script")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1742950607]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="NameButton" type="Button" parent="VBox"]
+[node name="NameButton" type="Button" parent="VBox" unique_id=1651337782]
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxEmpty_name")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_name")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_name")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_name")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_name")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_name")
 text = "Unit Name"
 alignment = 0
 
-[node name="SupplyRow" type="HBoxContainer" parent="VBox"]
+[node name="SupplyRow" type="HBoxContainer" parent="VBox" unique_id=741126739]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="SupplyIcon" type="TextureRect" parent="VBox/SupplyRow"]
+[node name="SupplyIcon" type="TextureRect" parent="VBox/SupplyRow" unique_id=25269157]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
-mouse_filter = 1
 texture = ExtResource("2_res")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SupplyBar" type="ProgressBar" parent="VBox/SupplyRow"]
+[node name="SupplyBar" type="ProgressBar" parent="VBox/SupplyRow" unique_id=740370641]
 custom_minimum_size = Vector2(170, 14)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -72,23 +71,22 @@ size_flags_vertical = 4
 mouse_filter = 1
 show_percentage = false
 
-[node name="VeterancyBox" type="VBoxContainer" parent="VBox"]
+[node name="VeterancyBox" type="VBoxContainer" parent="VBox" unique_id=218176797]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="AttackRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+[node name="AttackRow" type="HBoxContainer" parent="VBox/VeterancyBox" unique_id=1852779817]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/AttackRow"]
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/AttackRow" unique_id=2122409026]
 custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
-mouse_filter = 1
 texture = ExtResource("3_atk")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="AttackBar" type="ProgressBar" parent="VBox/VeterancyBox/AttackRow"]
+[node name="AttackBar" type="ProgressBar" parent="VBox/VeterancyBox/AttackRow" unique_id=441235037]
 custom_minimum_size = Vector2(104, 10)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -97,19 +95,18 @@ mouse_filter = 1
 theme_override_styles/fill = SubResource("StyleBoxFlat_attack")
 show_percentage = false
 
-[node name="CapacityRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+[node name="CapacityRow" type="HBoxContainer" parent="VBox/VeterancyBox" unique_id=1888990440]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/CapacityRow"]
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/CapacityRow" unique_id=1644103603]
 custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
-mouse_filter = 1
 texture = ExtResource("2_res")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CapacityBar" type="ProgressBar" parent="VBox/VeterancyBox/CapacityRow"]
+[node name="CapacityBar" type="ProgressBar" parent="VBox/VeterancyBox/CapacityRow" unique_id=953704613]
 custom_minimum_size = Vector2(104, 10)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -118,19 +115,18 @@ mouse_filter = 1
 theme_override_styles/fill = SubResource("StyleBoxFlat_capacity")
 show_percentage = false
 
-[node name="DrainRow" type="HBoxContainer" parent="VBox/VeterancyBox"]
+[node name="DrainRow" type="HBoxContainer" parent="VBox/VeterancyBox" unique_id=869530385]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/DrainRow"]
+[node name="Icon" type="TextureRect" parent="VBox/VeterancyBox/DrainRow" unique_id=2060049243]
 custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
-mouse_filter = 1
 texture = ExtResource("4_drain")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DrainBar" type="ProgressBar" parent="VBox/VeterancyBox/DrainRow"]
+[node name="DrainBar" type="ProgressBar" parent="VBox/VeterancyBox/DrainRow" unique_id=1635801980]
 custom_minimum_size = Vector2(104, 10)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -139,18 +135,18 @@ mouse_filter = 1
 theme_override_styles/fill = SubResource("StyleBoxFlat_drain")
 show_percentage = false
 
-[node name="ActionLabel" type="Label" parent="VBox"]
+[node name="ActionLabel" type="Label" parent="VBox" unique_id=1909421176]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Action: Ready"
 
-[node name="ModeLabel" type="Label" parent="VBox"]
+[node name="ModeLabel" type="Label" parent="VBox" unique_id=1144218191]
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
-[node name="FireModeButton" type="Button" parent="VBox"]
+[node name="FireModeButton" type="Button" parent="VBox" unique_id=247733242]
 layout_mode = 2
 toggle_mode = true
 text = "Fire Mode (1)"

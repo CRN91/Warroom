@@ -6,10 +6,10 @@ class_name GameOverScreen
 @onready var title_label: Label = $Center/VBox/TitleLabel
 @onready var summary_label: Label = $Center/VBox/SummaryLabel
 
-func open(player_lost: bool, day: int, headline: String, cities_held: int, territory_pct: int) -> void:
+func open(player_lost: bool, week: int, headline: String, cities_held: int, territory_pct: int) -> void:
 	title_label.text = "Defeat" if player_lost else "Victory!"
 	summary_label.text = "%s\nThe campaign lasted %d weeks. Cities held: %d. Territory: %d%%." % [
-		headline, day, cities_held, territory_pct
+		headline, week, cities_held, territory_pct
 	]
 	show()
 

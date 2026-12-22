@@ -11,7 +11,7 @@ func _ready() -> void:
 	_apply_team_shade()
 	update_ui()
 
-func next_day() -> bool:
+func next_week() -> bool:
 	if _is_sieged():
 		var starved: bool = resource_comp.clock_cycle_depleting_only()
 		update_ui()

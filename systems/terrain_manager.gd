@@ -2,7 +2,7 @@ extends Node2D
 class_name TerrainManager
 
 ## Manages map terrain: mountains (impassable to ground units and block ranged
-## line of fire) and tunnels (built by Engineers so rail/trains can pass through
+## line of fire) and tunnels (built by Engineers so rail_track/trains can pass through
 ## a mountain hex).
 
 const HEXGRID = preload("res://addons/Hexgrid/hex.gd")

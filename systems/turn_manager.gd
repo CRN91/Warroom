@@ -5,7 +5,7 @@ class_name TurnManager
 ## modifiers/weather -> scheduled cards -> enemy AI -> movement -> combat
 ## -> resupply -> territory/sieges -> card draw -> city income -> cleanup.
 
-var day: int = 0
+var week: int = 0
 var game_paused: bool = false
 var s: GameServices
 
@@ -17,7 +17,7 @@ func _on_game_over(player_lost: bool, headline: String) -> void:
 	if game_paused:
 		return
 	game_paused = true
-	s.ui.show_game_over(player_lost, day, headline)
+	s.ui.show_game_over(player_lost, week, headline)
 	get_tree().paused = true
 
 func prepare_first_turn() -> void:
@@ -30,19 +30,19 @@ func prepare_first_turn() -> void:
 
 # ── End-of-turn pipeline ──────────────────────────────────────────────────────
 
-func advance_day() -> void:
+func advance_week() -> void:
 	if game_paused or s.ui.decision_pending:
 		return
 
-	day += 1
-	Events.day_advanced.emit(day)
+	week += 1
+	Events.week_advanced.emit(week)
 
 	s.fow.clear_reveals()
 	s.board.scrub_grid()
 	_unfreeze_all()
-	s.modifiers.tick(day)
-	s.weather.on_day_tick()
-	s.card_manager.check_pending(day)
+	s.modifiers.tick(week)
+	s.weather.on_week_tick()
+	s.card_manager.check_pending(week)
 	s.enemy_ai.run_turn()
 
 	var starved: Array[Unit] = _resolve_all_movement()
@@ -62,7 +62,7 @@ func advance_day() -> void:
 
 	for city: City in s.board.cities:
 		if is_instance_valid(city):
-			city.next_day()
+			city.next_week()
 
 	for dead: Unit in starved:
 		if is_instance_valid(dead):
@@ -76,7 +76,7 @@ func advance_day() -> void:
 	s.fow.update_fow()
 	_telegraph_attacks()
 	_refresh_all_intents()
-	s.ui.on_day_finished()
+	s.ui.on_week_finished()
 
 func _check_coalition_defeated() -> void:
 	if game_paused:
@@ -93,7 +93,7 @@ func _check_coalition_defeated() -> void:
 		"The coalition expedition is destroyed. Their colours come down; the enemy sues for peace.")
 
 func _draw_and_show_card() -> void:
-	var card: Dictionary = s.card_manager.draw_daily_card(day)
+	var card: Dictionary = s.card_manager.draw_daily_card(week)
 	if card.is_empty():
 		s.ui.card_ui.hide()
 		return
@@ -157,7 +157,7 @@ func _resolve_all_movement() -> Array[Unit]:
 
 	var starved: Array[Unit] = []
 	for unit: Unit in movers:
-		if is_instance_valid(unit) and unit.next_day():
+		if is_instance_valid(unit) and unit.next_week():
 			starved.append(unit)
 	return starved
 

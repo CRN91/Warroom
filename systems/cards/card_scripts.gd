@@ -39,14 +39,14 @@ func coalition_landfall(_ctx: Dictionary) -> void:
 	Events.notify("THE COALITION HAS LANDED. Destroy the expedition, or take the capital.")
 
 func harsh_winter(ctx: Dictionary) -> void:
-	var days: int = int(ctx.get("days", 3))
+	var weeks: int = int(ctx.get("weeks", 3))
 	s.weather.set_weather("winter", [
 		{ "id": "winter_freeze", "stat": "move_block", "op": "set", "value": 1,
-		  "scope": "ground", "duration_days": days },
+		  "scope": "ground", "duration_weeks": weeks },
 		{ "id": "winter_income", "stat": "city_income", "op": "mul", "value": 0.5,
-		  "scope": "all", "duration_days": days },
+		  "scope": "all", "duration_weeks": weeks },
 	], "harsh_winter")
-	Events.notify("Harsh winter: ground frozen, city income halved for %d weeks." % days)
+	Events.notify("Harsh winter: ground frozen, city income halved for %d weeks." % weeks)
 
 func clear_skies(_ctx: Dictionary) -> void:
 	s.weather.clear_weather()
@@ -85,10 +85,10 @@ func relic_awakens(_ctx: Dictionary) -> void:
 	s.card_manager.schedule_card("intel_anomaly_grows", 7)
 
 func enemy_offensive(ctx: Dictionary) -> void:
-	var days: int = int(ctx.get("days", 4))
+	var weeks: int = int(ctx.get("weeks", 4))
 	s.modifiers.add_modifier({
 		"id": "enemy_push", "stat": "attack", "op": "mul", "value": 1.5,
-		"scope": "enemy", "duration_days": days, "source": "enemy_offensive",
+		"scope": "enemy", "duration_weeks": weeks, "source": "enemy_offensive",
 	})
 	s.board.spawn_unit({ "unit": "artillery", "team": 2, "near": "enemy_capital" })
 

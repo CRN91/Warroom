@@ -17,7 +17,7 @@ func run_turn() -> void:
 	_command_units()
 
 func _purchase_units() -> void:
-	if s.turn.day % 4 != 0:
+	if s.turn.week % 4 != 0:
 		return
 	for city: City in s.board.cities:
 		if not is_instance_valid(city) or city.team != 2:

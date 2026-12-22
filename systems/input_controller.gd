@@ -15,17 +15,17 @@ const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
 
 var HEX = HEXGRID.new()
 var s: GameServices
-var path_line: Line2D
+var path_preview_line: Line2D
 
 var selected_unit: Unit = null
 var attack_mode: bool = false
 var _hover_hex: Vector2i = Vector2i.ZERO
 var _has_hover_hex: bool = false
 
-func setup(services: GameServices, p_path_line: Line2D) -> void:
+func setup(services: GameServices, p_preview_line: Line2D) -> void:
 	s = services
-	path_line = p_path_line
-	path_line.width = _board_metric() * 0.04
+	path_preview_line = p_preview_line
+	path_preview_line.width = _board_metric() * 0.04
 
 func set_attack_mode(active: bool) -> void:
 	if active and (selected_unit == null or not is_instance_valid(selected_unit) or not selected_unit.is_combatant()):
@@ -36,7 +36,7 @@ func set_attack_mode(active: bool) -> void:
 	if selected_unit != null and is_instance_valid(selected_unit) and _has_hover_hex:
 		_update_path_preview(selected_unit, _hover_hex)
 	elif not attack_mode:
-		path_line.clear_points()
+		path_preview_line.clear_points()
 
 func _board_metric() -> float:
 	for hex: Vector2i in s.grid.Grid:
@@ -108,7 +108,7 @@ func _on_click_self(unit: Unit) -> void:
 		unit.clear_attack_target()
 		Events.notify("Orders cancelled.")
 		s.ui.show_stats(unit)
-		path_line.clear_points()
+		path_preview_line.clear_points()
 	else:
 		deselect()
 
@@ -118,7 +118,7 @@ func _on_mouse_moved(hex: Vector2i) -> void:
 	if selected_unit != null and is_instance_valid(selected_unit):
 		_update_path_preview(selected_unit, hex)
 	else:
-		path_line.clear_points()
+		path_preview_line.clear_points()
 
 func _on_key(keycode: int, hex: Vector2i) -> void:
 	match keycode:
@@ -143,7 +143,7 @@ func _on_key(keycode: int, hex: Vector2i) -> void:
 		KEY_ESCAPE:
 			if attack_mode:
 				set_attack_mode(false)
-			elif not s.rail_network.planned_route.is_empty():
+			elif not s.rail_network.rail_planning_path.is_empty():
 				s.rail_network.cancel_rail_plan()
 			else:
 				deselect()
@@ -155,7 +155,7 @@ func _select_piece(piece: Unit) -> void:
 	if piece is City:
 		if piece.team == 1:
 			selected_unit = null
-			path_line.clear_points()
+			path_preview_line.clear_points()
 			s.ui.show_stats(piece)
 	elif piece.team == 1:
 		selected_unit = piece
@@ -163,7 +163,7 @@ func _select_piece(piece: Unit) -> void:
 
 func deselect() -> void:
 	set_attack_mode(false)
-	path_line.clear_points()
+	path_preview_line.clear_points()
 	selected_unit = null
 	s.grid.deselect()
 	s.ui.hide_panels()
@@ -288,7 +288,7 @@ func _passable_for_pathing() -> Array:
 
 func _update_path_preview(piece: Unit, target_hex: Vector2i) -> void:
 	if not s.grid.Grid.has(target_hex) or not is_instance_valid(piece) or piece.get_hex() == null:
-		path_line.clear_points()
+		path_preview_line.clear_points()
 		return
 
 	if attack_mode and piece.is_combatant():
@@ -296,34 +296,34 @@ func _update_path_preview(piece: Unit, target_hex: Vector2i) -> void:
 		var dist: int = int(HEX.axial_distance(from_hex, target_hex))
 		var valid: bool = dist >= 1 and dist <= piece.get_attack_range() \
 			and not (dist > 1 and s.terrain.blocks_line_of_fire(from_hex, target_hex))
-		path_line.default_color = Color(0.95, 0.18, 0.1, 0.95) if valid else Color(0.55, 0.25, 0.25, 0.45)
-		path_line.points = PackedVector2Array([s.grid.get_hex_pos(from_hex), s.grid.get_hex_pos(target_hex)])
+		path_preview_line.default_color = Color(0.95, 0.18, 0.1, 0.95) if valid else Color(0.55, 0.25, 0.25, 0.45)
+		path_preview_line.points = PackedVector2Array([s.grid.get_hex_pos(from_hex), s.grid.get_hex_pos(target_hex)])
 		return
 
 	var passable: Array = _passable_for_pathing()
 	var mc: Movement = piece.movement_comp
 
 	if not mc.path.is_empty():
-		path_line.default_color = Color(1.0, 0.8, 0.2)
+		path_preview_line.default_color = Color(1.0, 0.8, 0.2)
 		var points := PackedVector2Array([s.grid.get_hex_pos(piece.get_hex())])
 		var prev: Vector2i = piece.get_hex()
 		for p: Vector2i in mc.path:
 			points.append(s.grid.get_hex_pos(p))
 			prev = p
 		points.append_array(_preview_leg(prev, target_hex, passable))
-		path_line.points = points
+		path_preview_line.points = points
 	elif mc.goal != null:
-		path_line.default_color = Color(1.0, 0.8, 0.2)
+		path_preview_line.default_color = Color(1.0, 0.8, 0.2)
 		var points := PackedVector2Array()
 		s.grid.sync_pathing(passable)
 		points.append_array(s.grid.get_hex_path(piece.get_hex(), mc.goal))
 		s.grid.sync_pathing()
 		points.append_array(_preview_leg(mc.goal, target_hex, passable))
-		path_line.points = points
+		path_preview_line.points = points
 	else:
-		path_line.default_color = Color(0.5, 1.0, 0.2)
+		path_preview_line.default_color = Color(0.5, 1.0, 0.2)
 		s.grid.sync_pathing(passable)
-		path_line.points = s.grid.get_hex_path(piece.get_hex(), target_hex)
+		path_preview_line.points = s.grid.get_hex_path(piece.get_hex(), target_hex)
 		s.grid.sync_pathing()
 
 func _preview_leg(from_hex: Vector2i, to_hex: Vector2i, passable: Array) -> PackedVector2Array:

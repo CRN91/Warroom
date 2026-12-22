@@ -227,7 +227,7 @@ func service_meters() -> Array[Dictionary]:
 
 # ── Daily tick & bar update ───────────────────────────────────────────────────
 
-func next_day() -> bool:
+func next_week() -> bool:
 	weeks_survived += 1
 	weeks_since_resupply += 1
 	_check_service_milestones()

@@ -36,7 +36,7 @@ func _resolve_one(effect: Dictionary) -> void:
 		# Deck editing
 		"inject_cards":
 			var pos: String = str(effect.get("position", "random"))
-			var delay: int = int(effect.get("after_days", 0))
+			var delay: int = int(effect.get("after_weeks", 0))
 			for id: String in effect.get("ids", []):
 				if delay > 0:
 					cm.schedule_card(id, delay, pos)
@@ -55,13 +55,13 @@ func _resolve_one(effect: Dictionary) -> void:
 
 		# Scheduling
 		"delayed_card":
-			cm.schedule_card(str(effect["id"]), int(effect["after_days"]), str(effect.get("position", "soon")))
+			cm.schedule_card(str(effect["id"]), int(effect["after_weeks"]), str(effect.get("position", "soon")))
 		"delayed_effect":
-			cm.schedule_effect(effect["effect"], int(effect["after_days"]))
+			cm.schedule_effect(effect["effect"], int(effect["after_weeks"]))
 		"restore_state":
 			cm.schedule_effect(
 				{ "type": "set_state", "key": effect["key"], "value": effect["value"] },
-				int(effect["after_days"])
+				int(effect["after_weeks"])
 			)
 
 		# Recon

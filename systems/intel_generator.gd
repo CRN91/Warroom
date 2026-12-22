@@ -21,8 +21,8 @@ static func generate(report: String, board: Board) -> String:
 static func war_report(log_lines: Array[String]) -> String:
 	if log_lines.is_empty():
 		return "FIELD REPORT: The front is quiet. No engagements this week."
-	var lines: Array[String] = log_lines.slice(maxi(0, log_lines.size() - 4))
-	return "FIELD REPORT:\n— " + "\n— ".join(lines)
+	var debug_lines: Array[String] = log_lines.slice(maxi(0, log_lines.size() - 4))
+	return "FIELD REPORT:\n— " + "\n— ".join(debug_lines)
 
 static func recon_report(board: Board) -> String:
 	var enemy_units: Array[Unit] = []

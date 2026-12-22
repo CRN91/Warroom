@@ -1,26 +1,26 @@
 extends Unit
 class_name Train
 
-## Runs automatically along a committed rail route, loading supplies at capitals
+## Runs automatically along a committed rail rail_route, loading supplies at capitals
 ## and delivering them to towns. Can also be manually driven up to `speed` hexes.
 
 var rail_network: RailNetwork
-var route: Array = []
-var route_id: int = -1
+var rail_route: Array = []
+var rail_route_id: int = -1
 var direction: int = 1
 var speed: int = 2
 var manual_override: bool = false
 var _halt_notified: bool = false
 
-func setup_route(new_route: Array, id: int, p_grid: HexGrid, p_rail_network: RailNetwork, start_hex: Variant = null) -> void:
+func setup_rail_route(new_rail_route: Array, id: int, p_grid: HexGrid, p_rail_network: RailNetwork, start_hex: Variant = null) -> void:
 	setup(p_grid)
-	route = new_route
-	route_id = id
+	rail_route = new_rail_route
+	rail_route_id = id
 	direction = 1
 	manual_override = false
 	rail_network = p_rail_network
 
-	var start: Vector2i = start_hex if start_hex != null else route[0]
+	var start: Vector2i = start_hex if start_hex != null else rail_route[0]
 	grid.set_piece(start, self)
 	grid.disable_hex(start)
 	movement_comp.force_hex(start, grid)
@@ -40,8 +40,8 @@ func move_to(new_hex: Vector2i) -> void:
 		movement_comp.force_hex(new_hex, grid)
 		return
 
-	var old_idx: int = route.find(old_hex)
-	var new_idx: int = route.find(new_hex)
+	var old_idx: int = rail_route.find(old_hex)
+	var new_idx: int = rail_route.find(new_hex)
 	if new_idx == -1 or old_idx == -1 or new_idx == old_idx:
 		return
 
@@ -51,7 +51,7 @@ func move_to(new_hex: Vector2i) -> void:
 
 	var step_dir: int = 1 if new_idx > old_idx else -1
 	for i: int in range(1, distance + 1):
-		var check_hex: Vector2i = route[old_idx + i * step_dir]
+		var check_hex: Vector2i = rail_route[old_idx + i * step_dir]
 		if grid.get_piece(check_hex) != null:
 			return
 
@@ -66,22 +66,22 @@ func move_to(new_hex: Vector2i) -> void:
 	_exchange_supplies()
 
 func process_movement() -> void:
-	if route.is_empty():
+	if rail_route.is_empty():
 		return
 
-	if not _route_intact():
+	if not _rail_route_intact():
 		if not _halt_notified:
 			Events.notify("%s halted — line broken at %s." % [name, str(_first_broken())])
 			_halt_notified = true
 		return
 	_halt_notified = false
 
-	var current_idx: int = route.find(get_hex())
+	var current_idx: int = rail_route.find(get_hex())
 	if current_idx == -1:
 		return
 
 	var at_terminus: bool = (direction == -1 and current_idx == 0) \
-		or (direction == 1 and current_idx == route.size() - 1)
+		or (direction == 1 and current_idx == rail_route.size() - 1)
 
 	if at_terminus:
 		_exchange_supplies()
@@ -102,14 +102,14 @@ func process_movement() -> void:
 		manual_override = false
 
 	for _step: int in range(speed):
-		current_idx = route.find(get_hex())
+		current_idx = rail_route.find(get_hex())
 		var next_idx: int = current_idx + direction
-		if next_idx < 0 or next_idx >= route.size():
+		if next_idx < 0 or next_idx >= rail_route.size():
 			direction = -direction
 			_face_direction()
 			break
 
-		var next_hex: Vector2i = route[next_idx]
+		var next_hex: Vector2i = rail_route[next_idx]
 		if grid.get_piece(next_hex) != null:
 			break
 
@@ -121,8 +121,8 @@ func process_movement() -> void:
 		movement_comp.force_hex(next_hex, grid)
 		_exchange_supplies()
 
-func on_route_extended(new_route: Array) -> void:
-	route = new_route
+func on_rail_route_extended(new_rail_route: Array) -> void:
+	rail_route = new_rail_route
 
 func _face_direction() -> void:
 	if has_node("Sprite2D"):
@@ -158,8 +158,8 @@ func _exchange_supplies() -> void:
 				city.replenish(drop_off)
 				deplete(drop_off)
 
-func _route_intact() -> bool:
-	for hex: Vector2i in route:
+func _rail_route_intact() -> bool:
+	for hex: Vector2i in rail_route:
 		if not rail_network.rail_hexes.has(hex):
 			return false
 		if bool(rail_network.rail_hexes[hex].get("broken", false)):
@@ -167,7 +167,7 @@ func _route_intact() -> bool:
 	return true
 
 func _first_broken() -> Vector2i:
-	for hex: Vector2i in route:
+	for hex: Vector2i in rail_route:
 		if not rail_network.rail_hexes.has(hex) or bool(rail_network.rail_hexes[hex].get("broken", false)):
 			return hex
 	return Vector2i(-99, -99)

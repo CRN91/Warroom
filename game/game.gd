@@ -17,7 +17,7 @@ const TOWN_NAMES := ["Brennfeld", "Kaltenmoor", "Severin", "Ostbruck", "Witmark"
 
 @onready var grid: HexGrid = %Grid
 @onready var ui: UIManager = $UI
-@onready var path_line: Line2D = $PathLine
+@onready var path_preview_line: Line2D = $PathLine
 @onready var card_manager: CardManager = $CardManager
 @onready var enemy_ai: EnemyAI = $EnemyAI
 @onready var rail_network: RailNetwork = $RailNetwork
@@ -69,10 +69,10 @@ func _ready() -> void:
 	fow_manager.setup(grid, rail_network, board)
 	ui.setup(s)
 	turn_manager.setup(s)
-	input_controller.setup(s, path_line)
+	input_controller.setup(s, path_preview_line)
 
 	# UI -> gameplay signals
-	ui.next_day_requested.connect(turn_manager.advance_day)
+	ui.next_week_requested.connect(turn_manager.advance_week)
 	ui.card_choice_made.connect(card_manager.resolve_choice)
 	ui.fire_mode_toggled.connect(input_controller.set_attack_mode)
 

@@ -6,21 +6,21 @@ class_name WeatherManager
 
 const MONTHS := ["January", "February", "March", "April", "May", "June",
 	"July", "August", "September", "October", "November", "December"]
-const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+const MONTH_weekS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 var weather_name: String = "clear"
 var start_doy: int = 60
-var day: int = 0
+var week: int = 0
 
 var _modifiers: ModifierManager
 
 func setup(modifiers: ModifierManager) -> void:
 	_modifiers = modifiers
 	start_doy = randi_range(60, 151)   # March 1 .. May 31
-	Events.day_advanced.connect(func(d: int) -> void: day = d)
+	Events.week_advanced.connect(func(d: int) -> void: week = d)
 
 func current_doy() -> int:
-	return (start_doy + day * 7) % 365
+	return (start_doy + week * 7) % 365
 
 func current_season() -> String:
 	var doy: int = current_doy()
@@ -33,9 +33,9 @@ func current_season() -> String:
 func date_string() -> String:
 	var doy: int = current_doy()
 	for m: int in range(12):
-		if doy < MONTH_DAYS[m]:
+		if doy < MONTH_weekS[m]:
 			return "%s %d" % [MONTHS[m], doy + 1]
-		doy -= MONTH_DAYS[m]
+		doy -= MONTH_weekS[m]
 	return "December 31"
 
 func set_weather(new_weather: String, modifier_bundles: Array = [], source: String = "") -> void:
@@ -55,7 +55,7 @@ func set_weather(new_weather: String, modifier_bundles: Array = [], source: Stri
 func clear_weather() -> void:
 	set_weather("clear")
 
-func on_day_tick() -> void:
+func on_week_tick() -> void:
 	if weather_name == "clear":
 		return
 	for m: Dictionary in _modifiers.mods:

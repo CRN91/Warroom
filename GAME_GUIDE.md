@@ -72,7 +72,7 @@ Think of the project in **four clean layers**:
   9. **Draw Daily Card** (`intel → event → decision` cycle; decision cards lock End Turn until answered).
   10. **City Income, Starvation & Cleanup**, then refresh FOW, attack locks, intent arrows, and HUD.
 - **`InputController` (`systems/input_controller.gd`)** — Translates clicks and hotkeys into selection, movement orders, Fire Mode blind-fire orders, Engineer tunnel/rail repairs, and the green/yellow/red preview line.
-- **`CardManager` (`systems/cards/card_manager.gd`)** — Loads `res://data/deck.json`, manages the draw pile, watches board triggers (`city_captured`, `rail_established`, `day`), paces paid shop offers (every 4–7 weeks, pity at 10), and delegates effects to `CardResolver` and bespoke scripts in `CardScripts`.
+- **`CardManager` (`systems/cards/card_manager.gd`)** — Loads `res://data/deck.json`, manages the draw pile, watches board triggers (`city_captured`, `railway_established`, `day`), paces paid shop offers (every 4–7 weeks, pity at 10), and delegates effects to `CardResolver` and bespoke scripts in `CardScripts`.
 - **`ModifierManager` (`systems/modifier_manager.gd`)** — Stores all buffs/debuffs (`attack`, `city_income`, `move_block`) as plain dictionaries scoped to `"player"`, `"enemy"`, `"ground"`, `"type:infantry"`, `"unit:<id>"`, etc.
 - **`WeatherManager` (`systems/weather_manager.gd`)** — Tracks the calendar (starting in spring, +7 days per turn) and applies/expires weather modifier bundles.
 - **`IntelGenerator` (`systems/intel_generator.gd`)** — Generates live recon, economy, and combat Field Report text from the actual board state.

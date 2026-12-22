@@ -20,7 +20,7 @@ var sets: Dictionary = {}        # set_name -> set Dictionary
 
 # Live run state
 var deck: Array[Dictionary] = []
-var scheduled: Array[Dictionary] = []   # [{ on_day: int, effect: Dictionary }]
+var scheduled: Array[Dictionary] = []   # [{ on_week: int, effect: Dictionary }]
 var watchers: Array[String] = []        # card ids that carry a "trigger"
 var fired: Dictionary = {}              # card_id -> true
 var tally: Dictionary = {}              # card_id -> int
@@ -46,7 +46,7 @@ func setup(services: GameServices) -> void:
 	_schedule_next_shop()
 
 	Events.city_captured.connect(_on_city_captured)
-	Events.rail_established.connect(func(_route_id: int) -> void: notify("rail_established"))
+	Events.railway_established.connect(func(_route_id: int) -> void: notify("rail_established"))
 	Events.battle_event.connect(func(msg: String) -> void:
 		battle_log.append(msg)
 		if battle_log.size() > 8:
@@ -132,16 +132,16 @@ func _index_watchers() -> void:
 		if (all_cards[id] as Dictionary).has("trigger"):
 			watchers.append(id)
 
-func schedule_effect(effect: Dictionary, after_days: int) -> void:
-	scheduled.append({ "on_day": s.turn.day + after_days, "effect": effect })
+func schedule_effect(effect: Dictionary, after_weeks: int) -> void:
+	scheduled.append({ "on_week": s.turn.week + after_weeks, "effect": effect })
 
-func schedule_card(id: String, after_days: int, position: String = "soon") -> void:
-	schedule_effect({ "type": "inject_cards", "ids": [id], "position": position }, after_days)
+func schedule_card(id: String, after_weeks: int, position: String = "soon") -> void:
+	schedule_effect({ "type": "inject_cards", "ids": [id], "position": position }, after_weeks)
 
-func check_pending(day: int) -> void:
-	_check_day_triggers(day)
+func check_pending(week: int) -> void:
+	_check_week_triggers(week)
 	for i: int in range(scheduled.size() - 1, -1, -1):
-		if int(scheduled[i]["on_day"]) <= day:
+		if int(scheduled[i]["on_week"]) <= week:
 			resolver.resolve([scheduled[i]["effect"]])
 			scheduled.remove_at(i)
 
@@ -179,14 +179,14 @@ func _trigger_ctx_matches(trig: Dictionary, ctx: Dictionary) -> bool:
 			return false
 	return true
 
-func _check_day_triggers(day: int) -> void:
+func _check_week_triggers(week: int) -> void:
 	var world: Dictionary = _world()
 	for id: String in watchers:
 		var card: Dictionary = all_cards[id]
 		var trig: Dictionary = card.get("trigger", {})
-		if str(trig.get("event", "")) != "day" or fired.has(id):
+		if str(trig.get("event", "")) != "week" or fired.has(id):
 			continue
-		if int(trig.get("day", 0)) > day or not _requires_met(card, world):
+		if int(trig.get("week", 0)) > week or not _requires_met(card, world):
 			continue
 		inject_card(get_card(id), str(trig.get("position", "soon")))
 		fired[id] = true
@@ -196,12 +196,12 @@ func _check_day_triggers(day: int) -> void:
 func doctrine_offer() -> Dictionary:
 	return get_card("doctrine_choice")
 
-func draw_daily_card(day: int) -> Dictionary:
+func draw_daily_card(week: int) -> Dictionary:
 	if weeks_since_shop >= SHOP_PITY:
 		_force_shop()
 
 	var order := ["intel", "event", "decision"]
-	var required: String = order[(day - 1) % 3] if day > 0 else "intel"
+	var required: String = order[(week - 1) % 3] if week > 0 else "intel"
 	var world: Dictionary = _world()
 
 	var drawn: Dictionary = {}
@@ -288,8 +288,7 @@ func resolve_choice(card_data: Dictionary, choice: String) -> void:
 
 func _world() -> Dictionary:
 	return {
-		"day": s.turn.day,
-		"week": s.turn.day,
+		"week": s.turn.week,
 		"season": s.weather.current_season(),
 		"unit_count": s.board.units.size(),
 		"city_count": s.board.cities.size(),
@@ -312,8 +311,8 @@ func _one_requirement(key: String, want: Variant, world: Dictionary) -> bool:
 		"train_exists":  return bool(world["train_exists"]) == bool(want)
 		"has_unit_type": return int((world["by_type"] as Dictionary).get(str(want), 0)) > 0
 		"chain_active":  return _chain_active(str(want))
-		"min_day":       return int(world["day"]) >= int(want)
-		"max_day":       return int(world["day"]) <= int(want)
+		"min_week":       return int(world["week"]) >= int(want)
+		"max_week":       return int(world["week"]) <= int(want)
 		"weather":       return str(world["weather"]) == str(want)
 		"season":        return str(world["season"]) == str(want)
 		_:
