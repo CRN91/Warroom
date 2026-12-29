@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://pjjh0pcygmnl"]
+
+[ext_resource type="Script" path="res://systems/card/card_manager.gd" id="1_cm"]
+
+[node name="CardManager" type="Node2D" unique_id=1449539606]
+script = ExtResource("1_cm")

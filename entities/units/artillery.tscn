@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dik82hdmrncin" path="res://entities/unit.gd" id="1_art"]
+[ext_resource type="Script" uid="uid://bomwixi1yr5rg" path="res://entities/components/movement_comp.gd" id="2_mov"]
+[ext_resource type="Script" uid="uid://b7dofsgl2xi0c" path="res://entities/components/resources_comp.gd" id="3_res"]
+[ext_resource type="Texture2D" path="res://assets/artilleryg.png" id="4_tex"]
+[ext_resource type="Texture2D" path="res://assets/artilleryr.png" id="5_enemy"]
+[ext_resource type="Script" uid="uid://cn2rkq77xuohk" path="res://entities/components/attack_comp.gd" id="6_atk"]
+
+[node name="Artillery" type="Node2D"]
+script = ExtResource("1_art")
+player_texture = ExtResource("4_tex")
+enemy_texture = ExtResource("5_enemy")
+unit_type = "artillery"
+weekly_deplete = 3
+
+[node name="Movement" type="Node2D" parent="."]
+script = ExtResource("2_mov")
+
+[node name="Resources" type="Node2D" parent="."]
+script = ExtResource("3_res")
+max_resources = 90
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("4_tex")
+
+[node name="Attack" type="Node2D" parent="."]
+script = ExtResource("6_atk")
+damage = 30
+attack_cost = 5
+attack_range = 3
+fires_over_rivers = true

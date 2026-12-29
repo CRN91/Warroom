@@ -1,130 +1,382 @@
 extends Node2D
-class_name Game
 
-## Composition root: builds GameServices, wires every subsystem together,
-## generates mountains + towns, and spawns the starting forces.
+# Hexagonal tiled board
+# HexUtils is an Autoload
 
-const HEXGRID = preload("res://addons/Hexgrid/hex.gd")
-
-const PLAYER_CAPITAL_HEX := Vector2i(0, 3)
-const ENEMY_CAPITAL_HEX := Vector2i(0, -3)
-const ENEMY_STARTING_UNITS := {
-	"infantry_a": Vector2i(1, -3),
-	"infantry_b": Vector2i(-1, -2),
-	"artillery":  Vector2i(0, -2),
-}
-const TOWN_NAMES := ["Brennfeld", "Kaltenmoor", "Severin", "Ostbruck", "Witmark", "Lindenhal"]
-
-@onready var grid: HexGrid = %Grid
-@onready var ui: UIManager = $UI
-@onready var path_preview_line: Line2D = $PathLine
-@onready var card_manager: CardManager = $CardManager
-@onready var enemy_ai: EnemyAI = $EnemyAI
-@onready var rail_network: RailNetwork = $RailNetwork
-@onready var fow_manager: FOWManager = $FowManager
-@onready var modifiers: ModifierManager = $ModifierManager
-@onready var terrain_manager: TerrainManager = $TerrainManager
-@onready var weather: WeatherManager = $WeatherManager
+@onready var grid = %Grid
 @onready var board: Board = $Board
-@onready var turn_manager: TurnManager = $TurnManager
-@onready var input_controller: InputController = $InputController
-@onready var control_map: ControlMap = $ControlMap
 
-var HEX = HEXGRID.new()
-var town_hexes: Array[Vector2i] = []
+# MOVE LATER
+var world_flags := {}
 
-func _ready() -> void:
-	var s := GameServices.new()
-	s.grid = grid
-	s.board = board
-	s.turn = turn_manager
-	s.modifiers = modifiers
-	s.weather = weather
-	s.terrain = terrain_manager
-	s.rail_network = rail_network
-	s.fow = fow_manager
-	s.card_manager = card_manager
-	s.enemy_ai = enemy_ai
-	s.ui = ui
-	s.control = control_map
-	s.input = input_controller
+# UI
+@onready var weekcounter = $CanvasLayer/WeekCount
+@onready var nextweekbutton = $CanvasLayer/NextWeek
+@onready var panel      = $CanvasLayer/Panel
+@onready var lbl_name   = $CanvasLayer/Panel/VBoxContainer/Name
+@onready var lbl_res     = $CanvasLayer/Panel/VBoxContainer/Resources
+@onready var lbl_act = $CanvasLayer/Panel/VBoxContainer/Action
+@onready var path_line = $PathLine
+@onready var intent_arrows: IntentArrows = $IntentArrows
+@onready var control_map: ControlMap = $Grid/ControlMap
+@onready var card_manager: CardManager = $CardManager
+@onready var card_ui: CardUI = $CanvasLayer/CardUI
 
-	# World generation
-	terrain_manager.setup(grid)
-	grid.terrain = terrain_manager
-	town_hexes = _pick_town_hexes(randi_range(1, 3))
-	terrain_manager.generate({
-		"capital_hexes": [PLAYER_CAPITAL_HEX, ENEMY_CAPITAL_HEX],
-		"city_hexes": town_hexes,
-		"occupied": ENEMY_STARTING_UNITS.values(),
-	})
-	rail_network.setup(grid, terrain_manager)
+# Preview line colours
+const ATTACK_COLOUR := Color(0.9, 0.1, 0.1, 0.9)
+const OOR_COLOUR := Color(0.55, 0.25, 0.25, 0.45) # Out of range
+const MANUAL_COLOUR := Color(0.9, 0.58, 0.16)
+const AUTO_COLOUR := Color(0.27, 0.93, 0.0)
 
-	# Systems setup
-	weather.setup(modifiers)
-	control_map.setup(s)
-	board.setup(s)
-	card_manager.setup(s)
-	enemy_ai.setup(s)
-	fow_manager.setup(grid, rail_network, board)
-	ui.setup(s)
-	turn_manager.setup(s)
-	input_controller.setup(s, path_preview_line)
+# Game logic
+var week: int = 0
+var hex_to_move
+var attack_mode: bool = false
+var preview_hex = null # Hex the path preview was last drawn to
+@onready var enemy_ai: EnemyAI = $EnemyAI
 
-	# UI -> gameplay signals
-	ui.next_week_requested.connect(turn_manager.advance_week)
-	ui.card_choice_made.connect(card_manager.resolve_choice)
-	ui.fire_mode_toggled.connect(input_controller.set_attack_mode)
+func _ready():
+	panel.hide()
+	board.setup(grid)
+	board.generate_capitals()
+	var capital_hexes: Array = [board.player_capital.get_hex(), board.enemy_capital.get_hex()]
+	var city_hexes: Array = []
+	for city in board.cities:
+		city_hexes.append(city.get_hex())
+	var occupied: Array = []
+	for unit in board.units:
+		if unit.get_hex() != null:
+			occupied.append(unit.get_hex())
+	grid.generate_terrain(capital_hexes, city_hexes, occupied)
+	control_map.setup(board, grid)
+	board.capital_captured.connect(_on_capital_captured)
+	intent_arrows.setup(board, grid)
+	nextweekbutton.pressed.connect(self._next_week_button)
+	card_ui.hide()
+	card_manager.setup(world_flags, board)
+	card_ui.choice_made.connect(_on_choice_made)
+	
+	enemy_ai.setup(board.units, grid)
 
-	_spawn_starting_forces()
-	fow_manager.update_fow()
-	turn_manager.prepare_first_turn()
+	# Draw opening card (week 0 -> intel)
+	_draw_card()
 
-func _pick_town_hexes(count: int) -> Array[Vector2i]:
-	var capitals: Array[Vector2i] = [PLAYER_CAPITAL_HEX, ENEMY_CAPITAL_HEX]
-	var blocked: Array = ENEMY_STARTING_UNITS.values()
+func _draw_card() -> void:
+	var card = card_manager.next(week)
+	print(card)
+	if not card.is_empty():
+		card_ui.display_card(card)
+		var outcome_text := card_manager.resolve(card)
+		if outcome_text != "":
+			card_ui.append_text(outcome_text)
+		if card.get("type", "") == "decision" and nextweekbutton.pressed.is_connected(_next_week_button):
+			nextweekbutton.pressed.disconnect(_next_week_button)
+	else:
+		card_ui.hide()
+	# After the card, because its actions can add or remove units
+	intent_arrows.refresh()
 
-	var candidates: Array[Vector2i] = []
-	for hex: Vector2i in grid.Grid.keys():
-		if hex in blocked:
+func _on_choice_made(choice: Dictionary) -> void:
+	var outcome_text := card_manager.resolve(choice)
+	if outcome_text != "":
+		card_ui.show_outcome(outcome_text)
+	intent_arrows.refresh()
+	if not nextweekbutton.pressed.is_connected(_next_week_button):
+		nextweekbutton.pressed.connect(_next_week_button)
+
+func _on_capital_captured(city: City) -> void:
+	if city.is_allied:
+		print("GAME OVER: Your capital has fallen!")
+	else:
+		print("VICTORY: Enemy capital captured!")
+
+func _select_piece(piece: Node2D, hex: Vector2i):
+	attack_mode = false
+	grid.select_cell(HexUtils.utils.axial_to_oddr(hex))
+	_show_stats(piece)
+	# Only allow issuing orders to movable player units (enemies & cities are inspect-only)
+	if piece.is_allied and piece.can_move():
+		hex_to_move = hex
+		_update_path_preview(hex)
+	else:
+		hex_to_move = null
+		path_line.clear_points()
+ 
+func _deselect_piece():
+	attack_mode = false
+	path_line.clear_points()
+	hex_to_move = null
+	grid.deselect()
+	panel.hide()
+
+# Queues an auto destination, or extends a manual path (Shift+click)
+func _handle_movement_command(piece, target_hex: Vector2i) -> void:
+	piece.clear_attack_target()
+	var mv_cmp = piece.movement_comp
+	var extending: bool = Input.is_key_pressed(KEY_SHIFT) and (mv_cmp.destination != null or mv_cmp.path.size() > 0)
+
+	# Auto pathing
+	if not extending:
+		var probe = grid.get_map_path(piece.get_hex(), target_hex)
+		if probe.size() < 2 and piece.get_hex() != target_hex:
+			return
+		mv_cmp.set_destination(target_hex)
+		intent_arrows.refresh()
+		return
+
+	# Manual pathing: Shift+click extends the manual path
+	var manual_start: Vector2i = mv_cmp.destination if mv_cmp.destination != null else mv_cmp.path.back()
+	var next_leg = grid.get_map_path(manual_start, target_hex)
+	if next_leg.size() < 2 and manual_start != target_hex:
+		return
+
+	# Convert existing auto destination into the start of the manual path
+	if mv_cmp.destination != null:
+		var initial_leg = grid.get_map_path(piece.get_hex(), mv_cmp.destination)
+		for i in range(1, initial_leg.size()):
+			mv_cmp.path.append(initial_leg[i])
+		# Clear auto destination when switching to manual pathing
+		mv_cmp.destination = null
+
+	for i in range(1, next_leg.size()):
+		mv_cmp.path.append(next_leg[i])
+	intent_arrows.refresh()
+
+# Draws the path preview line: red (attack), orange (manual), green (auto)
+func _update_path_preview(target_hex: Vector2i) -> void:
+	preview_hex = target_hex
+	if hex_to_move == null or not grid.Grid.has(target_hex):
+		path_line.clear_points()
+		return
+
+	var piece = grid.get_piece(hex_to_move)
+	if piece == null or not piece.can_move():
+		path_line.clear_points()
+		return
+
+	# Attack preview (uses unit's attack_range)
+	if attack_mode and piece.is_combatant:
+		var in_range: bool = piece.can_attack_hex(target_hex, grid)
+		path_line.default_color = ATTACK_COLOUR if in_range else OOR_COLOUR
+		path_line.points = PackedVector2Array([grid.get_hex_pos(hex_to_move), grid.get_hex_pos(target_hex)])
+		return
+
+	var mv_cmp = piece.movement_comp
+	var shift_held := Input.is_key_pressed(KEY_SHIFT)
+
+	# Manual pathing preview (Shift held)
+	if shift_held:
+		path_line.default_color = MANUAL_COLOUR
+		if mv_cmp.path.size() > 0:
+			var points := PackedVector2Array([grid.get_hex_pos(hex_to_move)])
+			var prev: Vector2i = hex_to_move
+			for step in mv_cmp.path:
+				points.append(grid.get_hex_pos(step))
+				prev = step
+			var leg = grid.get_hex_path(prev, target_hex)
+			if leg.size() > 1:
+				points.append_array(leg.slice(1))
+			path_line.points = points
+		elif mv_cmp.destination != null:
+			var points := PackedVector2Array()
+			points.append_array(grid.get_hex_path(hex_to_move, mv_cmp.destination))
+			var leg = grid.get_hex_path(mv_cmp.destination, target_hex)
+			if leg.size() > 1:
+				points.append_array(leg.slice(1))
+			path_line.points = points
+		else:
+			path_line.points = grid.get_hex_path(hex_to_move, target_hex)
+		return
+
+	# Auto pathing preview (Shift not held): show existing path/destination, or preview new auto path if idle
+	path_line.default_color = AUTO_COLOUR
+	if mv_cmp.path.size() > 0:
+		var points := PackedVector2Array([grid.get_hex_pos(hex_to_move)])
+		for step in mv_cmp.path:
+			points.append(grid.get_hex_pos(step))
+		path_line.points = points
+	elif mv_cmp.destination != null:
+		path_line.points = grid.get_hex_path(hex_to_move, mv_cmp.destination)
+	else:
+		path_line.points = grid.get_hex_path(hex_to_move, target_hex)
+
+func _play_selected(hex, from_hex):
+	var selected = grid.get_piece(hex)
+	var previous_selected = grid.get_piece(from_hex)
+	if not (previous_selected and selected):
+		return
+
+	var dist: int = HexUtils.utils.axial_distance(from_hex, hex)
+	var same_team = previous_selected.is_allied == selected.is_allied
+
+	# Queue an attack target for End Turn if enemy is in range (no instant spam-clicking)
+	if not same_team:
+		if previous_selected.can_attack_hex(hex, grid):
+			previous_selected.movement_comp.clear_movement()
+			previous_selected.set_attack_target(selected)
+			intent_arrows.refresh()
+	# Resupply if allied and adjacent
+	elif dist == 1:
+		board.supply(previous_selected, selected)
+
+func _input(event):	
+	if event.is_action_pressed("select"):
+		# Gets the selected hex axial
+		var oddr_hex = grid.local_to_map(get_global_mouse_position())
+		var hex = HexUtils.utils.oddr_to_axial(oddr_hex)
+		
+		# Checks the hex exists
+		if grid.Grid.has(hex):
+			var selected = grid.get_piece(hex)
+
+			# Clicking the already selected unit cancels its orders
+			if hex_to_move != null and hex == hex_to_move:
+				var active_piece = grid.get_piece(hex_to_move)
+				if active_piece and active_piece.is_allied and active_piece.can_move():
+					active_piece.movement_comp.clear_movement()
+					active_piece.clear_attack_target()
+					intent_arrows.refresh()
+					_update_path_preview(hex)
+				return
+
+			# Attack mode: queue ranged/melee attack target or blind-fire hex for End Turn
+			if attack_mode and hex_to_move != null:
+				var active_piece = grid.get_piece(hex_to_move)
+				if active_piece and active_piece.is_allied and active_piece.is_combatant:
+					if active_piece.can_attack_hex(hex, grid):
+						active_piece.movement_comp.clear_movement()
+						if selected and selected.is_allied != active_piece.is_allied:
+							active_piece.set_attack_target(selected)
+						else:
+							active_piece.set_attack_hex(hex)
+						intent_arrows.refresh()
+				attack_mode = false
+				_deselect_piece()
+				return
+
+			# If a piece exists in the selected hex
+			if selected:
+				if hex_to_move != null:
+					var active_piece = grid.get_piece(hex_to_move)
+					var shift_held := Input.is_key_pressed(KEY_SHIFT)
+					var has_orders: bool = active_piece and active_piece.is_allied and active_piece.can_move() and (active_piece.movement_comp.destination != null or active_piece.movement_comp.path.size() > 0)
+					# If viewing an existing green path (no Shift), clicking another piece switches to it
+					if has_orders and not shift_held:
+						_select_piece(selected, hex)
+					# Otherwise clicking a friendly unit's hex orders a move/convoy/swap into that hex
+					elif active_piece and active_piece.can_move() and selected.can_move() and active_piece.is_allied == selected.is_allied:
+						_handle_movement_command(active_piece, hex)
+						if shift_held:
+							_update_path_preview(hex)
+						else:
+							_deselect_piece()
+					else:
+						_play_selected(hex, hex_to_move)
+						_deselect_piece()
+				else:
+					_select_piece(selected, hex)
+			elif hex_to_move != null:
+				var active_piece = grid.get_piece(hex_to_move)
+				if active_piece and active_piece.is_allied and active_piece.can_move():
+					_handle_movement_command(active_piece, hex)
+					if Input.is_key_pressed(KEY_SHIFT):
+						_update_path_preview(hex)
+					else:
+						_deselect_piece()
+				
+	elif event.is_action_pressed("deselect"):
+		if attack_mode:
+			attack_mode = false
+			var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
+			_update_path_preview(hover_hex)
+		else:
+			var oddr_hex = grid.local_to_map(get_global_mouse_position())
+			var hover_hex = HexUtils.utils.oddr_to_axial(oddr_hex)
+			var hovered_piece = grid.get_piece(hover_hex)
+			# Selecting another piece 
+			if hovered_piece and hover_hex != hex_to_move:
+				_select_piece(hovered_piece, hover_hex)
+			else:
+				_deselect_piece()
+
+	elif event is InputEventKey and not event.echo:
+		# Holding Shift enables manual pathing mode
+		if event.keycode == KEY_SHIFT and hex_to_move != null:
+			if event.pressed:
+				var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
+				_update_path_preview(hover_hex)
+			else:
+				_deselect_piece()
+		# Key 1 toggles Attack Mode for a selected combatant
+		elif event.pressed and event.keycode == KEY_1 and hex_to_move != null:
+			var active_piece = grid.get_piece(hex_to_move)
+			if active_piece and active_piece.is_combatant:
+				attack_mode = not attack_mode
+				var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
+				_update_path_preview(hover_hex)
+		elif event.pressed and event.keycode == KEY_ESCAPE:
+			_deselect_piece()
+		
+	elif event is InputEventMouseMotion:
+		if hex_to_move != null:
+			var oddr_hex = grid.local_to_map(get_global_mouse_position())
+			var target_hex = HexUtils.utils.oddr_to_axial(oddr_hex)
+			if target_hex != preview_hex:
+				_update_path_preview(target_hex)
+
+# Functionality for a single game turn
+func _clock_increment():
+	_deselect_piece()
+	week += 1
+	weekcounter.text = "WEEK "+str(week)
+	
+	# Resolve combat
+	board.unfreeze_all()
+	board.resolve_all_combat()
+
+	# Resolve movement
+	board.resolve_all_movement()
+
+	# Auto-resupply between adjacent allied pieces (iterate pieces, not every hex)
+	for piece in board.cities + board.units:
+		if not is_instance_valid(piece) or not piece.can_supply() or piece.get_hex() == null:
 			continue
-		var ok: bool = true
-		for cap: Vector2i in capitals:
-			if int(HEX.axial_distance(hex, cap)) < 3:
-				ok = false
-				break
-		if ok:
-			candidates.append(hex)
-	candidates.shuffle()
+		for adjacent in HexUtils.utils.axial_neighbours(piece.get_hex()):
+			var adj_piece = grid.get_piece(adjacent)
+			if adj_piece and is_instance_valid(adj_piece) and piece.is_allied == adj_piece.is_allied:
+				board.supply(piece, adj_piece)
 
-	var picked: Array[Vector2i] = []
-	for hex: Vector2i in candidates:
-		if picked.size() >= count:
-			break
-		var clear: bool = true
-		for p: Vector2i in picked:
-			if int(HEX.axial_distance(hex, p)) < 3:
-				clear = false
-				break
-		if clear:
-			picked.append(hex)
-	return picked
+	# Replenish cities unless besieged
+	for city in board.cities:
+		if not city.is_sieged(grid):
+			city.restore(100)
 
-func _spawn_starting_forces() -> void:
-	board.add_city("Aldermark", PLAYER_CAPITAL_HEX, 1, true)
-	board.add_city("Veslograd", ENEMY_CAPITAL_HEX, 2, true)
+	# Deplete units and remove starved
+	board.deplete_units()
+	for unit in board.units:
+		if is_instance_valid(unit):
+			unit.weeks += 1
+	board.unfreeze_all()
+	
+	control_map.update_control()
 
-	# Split towns fairly by proximity to each capital (equidistant starts neutral).
-	var names: Array = TOWN_NAMES.duplicate()
-	names.shuffle()
-	for i: int in range(town_hexes.size()):
-		var hex: Vector2i = town_hexes[i]
-		var d_player: int = int(HEX.axial_distance(hex, PLAYER_CAPITAL_HEX))
-		var d_enemy: int = int(HEX.axial_distance(hex, ENEMY_CAPITAL_HEX))
-		var team: int = 1 if d_player < d_enemy else (2 if d_enemy < d_player else 0)
-		board.add_city(str(names[i]), hex, team)
+	# Plan enemy's moves
+	enemy_ai.take_turn()
 
-	# Player forces arrive via the opening Doctrine choice card.
-	board.add_unit("infantry", ENEMY_STARTING_UNITS["infantry_a"], 2)
-	board.add_unit("infantry", ENEMY_STARTING_UNITS["infantry_b"], 2)
-	board.add_unit("artillery", ENEMY_STARTING_UNITS["artillery"], 2)
+	# Draw card for the week that just passed
+	_draw_card()
+
+func _show_stats(piece):
+	lbl_name.text = piece.unit_name if piece.unit_name != "" else str(piece.name)
+	if piece.is_allied:
+		lbl_res.text = "Resources: %d / %d" % [piece.get_resources(), piece.get_max_resources()]
+		lbl_act.text = "Spent: %s" % str(piece.is_frozen)
+		lbl_res.show()
+		lbl_act.show()
+	else:
+		lbl_res.hide()
+		lbl_act.hide()
+	panel.show()
+
+func _next_week_button():
+	_clock_increment()

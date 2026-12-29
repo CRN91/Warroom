@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://c66iqnvcjc5w1"]
+
+[ext_resource type="Script" uid="uid://c0o61htxcb4q7" path="res://entities/infrastructure/city.gd" id="1_wbgrw"]
+[ext_resource type="PackedScene" uid="uid://byma8yx68e66i" path="res://entities/components/resources_comp.tscn" id="3_5aspk"]
+[ext_resource type="Texture2D" uid="uid://ccybfppfq5u60" path="res://assets/cityg.png" id="4_v51tb"]
+[ext_resource type="Script" uid="uid://d11mscusd646d" path="res://entities/components/resupply_comp.gd" id="5_resupply"]
+[ext_resource type="Texture2D" uid="uid://7l15t1aubljf" path="res://assets/cityr.png" id="6_enemy"]
+
+[node name="City" type="Node2D" unique_id=765985161]
+script = ExtResource("1_wbgrw")
+player_texture = ExtResource("4_v51tb")
+enemy_texture = ExtResource("6_enemy")
+unit_type = "city"
+supply_tier = 2
+weekly_deplete = 0
+
+[node name="Resources" parent="." unique_id=1054909760 instance=ExtResource("3_5aspk")]
+max_resources = 1000
+weekly_resupply_rate = 1000
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=446907683]
+texture = ExtResource("4_v51tb")
+
+[node name="Resupply" type="Node2D" parent="." unique_id=566302128]
+script = ExtResource("5_resupply")

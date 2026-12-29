@@ -1,34 +1,37 @@
-extends Node
+extends Node2D
 class_name Resources
 
-## Stores supplies (which also act as health) and weekly income/drain.
-
-@export var MAX_RESC: int = 100
-@export var replenish_rate: int = 0
-@export var deplete_rate: int = 0
-
-var resources: int = 0
+@export var max_resources: int = 100
+@export var initial_resources: int = -1 # -1 means start full (max_resources)
+@export var weekly_resupply_rate: int = 0
+var resources : int # Current resources
 
 func _ready() -> void:
-	resources = MAX_RESC
+	resources = max_resources if initial_resources < 0 else mini(initial_resources, max_resources)
+	
+func get_resources() -> int:
+	return resources
+	
+func deplete(x: int) -> bool:
+	resources -= x
+	if resources <= 0:
+		return true
+	return false
 
-func get_resources() -> int: return resources
-func get_max_resources() -> int: return MAX_RESC
-func set_max_resources(value: int) -> void: MAX_RESC = value
-func get_space() -> int: return MAX_RESC - resources
+func set_max_resources(x: int) -> void:
+	max_resources = x
+	
+func get_max_resources() -> int:
+	return max_resources
 
-func deplete(amount: int) -> bool:
-	resources = maxi(0, resources - amount)
-	return resources <= 0
+func set_resupply_rate(x: int) -> void:
+	weekly_resupply_rate = x
 
-func replenish(amount: int) -> void:
-	resources = mini(resources + amount, MAX_RESC)
+func resupply(x: int) -> void:
+	resources += x
+	if resources > max_resources:
+		resources = max_resources
 
-func clock_cycle() -> bool:
-	if replenish_rate > 0:
-		replenish(replenish_rate)
-		return false
-	return deplete(deplete_rate)
-
-func clock_cycle_depleting_only() -> bool:
-	return deplete(deplete_rate)
+# Called once per game week
+func clock_cycle() -> void:
+	resupply(weekly_resupply_rate)

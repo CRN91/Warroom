@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://d10yh5e8r0a5x"]
+
+[ext_resource type="Script" uid="uid://dik82hdmrncin" path="res://entities/unit.gd" id="1_bkvxd"]
+[ext_resource type="Texture2D" uid="uid://coqug0ur0cn28" path="res://assets/logig.png" id="2_q4uiy"]
+[ext_resource type="Texture2D" path="res://assets/logir.png" id="6_enemy"]
+[ext_resource type="Script" uid="uid://b7dofsgl2xi0c" path="res://entities/components/resources_comp.gd" id="3_o0ibc"]
+[ext_resource type="Script" uid="uid://bomwixi1yr5rg" path="res://entities/components/movement_comp.gd" id="4_omayn"]
+[ext_resource type="Script" uid="uid://d11mscusd646d" path="res://entities/components/resupply_comp.gd" id="5_4cr84"]
+
+[node name="Logistics" type="Node2D"]
+script = ExtResource("1_bkvxd")
+player_texture = ExtResource("2_q4uiy")
+enemy_texture = ExtResource("6_enemy")
+unit_type = "logistics"
+supply_tier = 1
+weekly_deplete = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_q4uiy")
+
+[node name="Resources" type="Node2D" parent="."]
+script = ExtResource("3_o0ibc")
+max_resources = 100
+
+[node name="Movement" type="Node2D" parent="." node_paths=PackedStringArray("piece")]
+script = ExtResource("4_omayn")
+piece = NodePath("..")
+
+[node name="Resupply" type="Node2D" parent="." node_paths=PackedStringArray("piece")]
+script = ExtResource("5_4cr84")
+piece = NodePath("..")
