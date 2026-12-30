@@ -1,17 +1,17 @@
 [gd_scene format=3 uid="uid://bs3xtmxllnkkb"]
 
-[ext_resource type="Script" uid="uid://bkjh3tyyxhso4" path="res://game/game.gd" id="1_game"]
+[ext_resource type="Script" uid="uid://ck5i6bcbnkmtp" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Texture2D" uid="uid://cn1mpuamhvihx" path="res://assets/bluehex.png" id="2_t3w5q"]
-[ext_resource type="Texture2D" uid="uid://bvk2x6rvt0kw6" path="res://assets/hexoutline.png" id="3_5t06b"]
-[ext_resource type="Texture2D" uid="uid://bri7dvnhxaknk" path="res://assets/hexoutlinered.png" id="4_eodyj"]
-[ext_resource type="Texture2D" uid="uid://chrx3qotphpyb" path="res://assets/redhex.png" id="4_roa3a"]
-[ext_resource type="Script" uid="uid://cm7e8041xb4g2" path="res://systems/board/grid.gd" id="5_grid"]
+[ext_resource type="Texture2D" uid="uid://bwabm45psyxof" path="res://assets/hexoutline.png" id="3_5t06b"]
+[ext_resource type="Texture2D" uid="uid://glbg0i37q4de" path="res://assets/hexoutlinered.png" id="4_eodyj"]
+[ext_resource type="Texture2D" uid="uid://k3mm5t5pganm" path="res://assets/redhex.png" id="4_roa3a"]
+[ext_resource type="Script" uid="uid://c7a64domsnu5r" path="res://systems/board/grid.gd" id="5_grid"]
 [ext_resource type="PackedScene" uid="uid://c1ftkj5wviygk" path="res://systems/card/card.tscn" id="7_gee14"]
 [ext_resource type="PackedScene" uid="uid://pjjh0pcygmnl" path="res://systems/card/card_manager.tscn" id="7_y36n6"]
-[ext_resource type="Script" uid="uid://df072lgv261l5" path="res://systems/board/board.gd" id="8_board"]
-[ext_resource type="Script" uid="uid://dq1duvuwkdjbr" path="res://systems/ai/enemy_ai.gd" id="10_j8tme"]
-[ext_resource type="Script" uid="uid://dffagu68c7t0b" path="res://systems/board/intent_arrows.gd" id="11_intent"]
-[ext_resource type="Script" path="res://systems/board/control_map.gd" id="12_control"]
+[ext_resource type="Script" uid="uid://pmbwiekb65xp" path="res://systems/board/board.gd" id="8_board"]
+[ext_resource type="Script" uid="uid://h12slhsyglac" path="res://systems/ai/enemy_ai.gd" id="10_j8tme"]
+[ext_resource type="Script" uid="uid://ch2let5b2sba1" path="res://systems/board/intent_arrows.gd" id="11_intent"]
+[ext_resource type="Script" uid="uid://cr7knibvy76dy" path="res://systems/board/territory_map.gd" id="12_control"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bbf4d"]
 texture = ExtResource("2_t3w5q")
@@ -44,10 +44,10 @@ sources/0 = SubResource("TileSetAtlasSource_bbf4d")
 sources/2 = SubResource("TileSetAtlasSource_e1bcy")
 sources/1 = SubResource("TileSetAtlasSource_jxbpp")
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_snlk1"]
-
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_control"]
 blend_mode = 3
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_snlk1"]
 
 [node name="Game" type="Node2D" unique_id=745179235]
 script = ExtResource("1_game")
@@ -64,7 +64,7 @@ tile_set = SubResource("TileSet_r8nud")
 use_parent_material = true
 tile_set = SubResource("TileSet_r8nud")
 
-[node name="ControlMap" type="Node2D" parent="Grid"]
+[node name="TerritoryMap" type="Node2D" parent="Grid" unique_id=1776271278]
 show_behind_parent = true
 material = SubResource("CanvasItemMaterial_control")
 script = ExtResource("12_control")
@@ -110,7 +110,7 @@ anchor_bottom = 1.0
 offset_top = -79.0
 offset_right = 168.0
 grow_vertical = 0
-text = "DAY 0"
+text = "WEEK 0"
 
 [node name="CardUI" parent="CanvasLayer" unique_id=1997218907 instance=ExtResource("7_gee14")]
 offset_left = 846.0

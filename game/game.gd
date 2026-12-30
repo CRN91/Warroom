@@ -18,7 +18,7 @@ var world_flags := {}
 @onready var lbl_act = $CanvasLayer/Panel/VBoxContainer/Action
 @onready var path_line = $PathLine
 @onready var intent_arrows: IntentArrows = $IntentArrows
-@onready var control_map: ControlMap = $Grid/ControlMap
+@onready var territory_map: TerritoryMap = $Grid/TerritoryMap
 @onready var card_manager: CardManager = $CardManager
 @onready var card_ui: CardUI = $CanvasLayer/CardUI
 
@@ -37,8 +37,12 @@ var preview_hex = null # Hex the path preview was last drawn to
 
 func _ready():
 	panel.hide()
+	
 	board.setup(grid)
 	board.generate_capitals()
+	board.capital_captured.connect(_on_capital_captured)
+	
+	# Terrain & territory generation
 	var capital_hexes: Array = [board.player_capital.get_hex(), board.enemy_capital.get_hex()]
 	var city_hexes: Array = []
 	for city in board.cities:
@@ -47,10 +51,12 @@ func _ready():
 	for unit in board.units:
 		if unit.get_hex() != null:
 			occupied.append(unit.get_hex())
-	grid.generate_terrain(capital_hexes, city_hexes, occupied)
-	control_map.setup(board, grid)
-	board.capital_captured.connect(_on_capital_captured)
+	grid.generate_river()
+	territory_map.setup(board, grid)
+	grid.place_bridges(city_hexes, territory_map.owners, 2)
+	grid.generate_mountains(capital_hexes, city_hexes, occupied)
 	intent_arrows.setup(board, grid)
+	
 	nextweekbutton.pressed.connect(self._next_week_button)
 	card_ui.hide()
 	card_manager.setup(world_flags, board)
@@ -58,12 +64,10 @@ func _ready():
 	
 	enemy_ai.setup(board.units, grid)
 
-	# Draw opening card (week 0 -> intel)
 	_draw_card()
 
 func _draw_card() -> void:
 	var card = card_manager.next(week)
-	print(card)
 	if not card.is_empty():
 		card_ui.display_card(card)
 		var outcome_text := card_manager.resolve(card)
@@ -133,13 +137,13 @@ func _handle_movement_command(piece, target_hex: Vector2i) -> void:
 	# Convert existing auto destination into the start of the manual path
 	if mv_cmp.destination != null:
 		var initial_leg = grid.get_map_path(piece.get_hex(), mv_cmp.destination)
-		for i in range(1, initial_leg.size()):
-			mv_cmp.path.append(initial_leg[i])
+		for step in initial_leg.slice(1):
+			mv_cmp.path.append(step)
 		# Clear auto destination when switching to manual pathing
 		mv_cmp.destination = null
 
-	for i in range(1, next_leg.size()):
-		mv_cmp.path.append(next_leg[i])
+	for step in next_leg.slice(1):
+		mv_cmp.path.append(step)
 	intent_arrows.refresh()
 
 # Draws the path preview line: red (attack), orange (manual), green (auto)
@@ -164,41 +168,27 @@ func _update_path_preview(target_hex: Vector2i) -> void:
 	var mv_cmp = piece.movement_comp
 	var shift_held := Input.is_key_pressed(KEY_SHIFT)
 
-	# Manual pathing preview (Shift held)
-	if shift_held:
-		path_line.default_color = MANUAL_COLOUR
-		if mv_cmp.path.size() > 0:
-			var points := PackedVector2Array([grid.get_hex_pos(hex_to_move)])
-			var prev: Vector2i = hex_to_move
-			for step in mv_cmp.path:
-				points.append(grid.get_hex_pos(step))
-				prev = step
-			var leg = grid.get_hex_path(prev, target_hex)
-			if leg.size() > 1:
-				points.append_array(leg.slice(1))
-			path_line.points = points
-		elif mv_cmp.destination != null:
-			var points := PackedVector2Array()
-			points.append_array(grid.get_hex_path(hex_to_move, mv_cmp.destination))
-			var leg = grid.get_hex_path(mv_cmp.destination, target_hex)
-			if leg.size() > 1:
-				points.append_array(leg.slice(1))
-			path_line.points = points
-		else:
-			path_line.points = grid.get_hex_path(hex_to_move, target_hex)
-		return
-
-	# Auto pathing preview (Shift not held): show existing path/destination, or preview new auto path if idle
-	path_line.default_color = AUTO_COLOUR
+	# Build the unit's current queued path (if any)
+	var points := PackedVector2Array()
+	var tail: Vector2i = hex_to_move
 	if mv_cmp.path.size() > 0:
-		var points := PackedVector2Array([grid.get_hex_pos(hex_to_move)])
+		points.append(grid.get_hex_pos(hex_to_move))
 		for step in mv_cmp.path:
 			points.append(grid.get_hex_pos(step))
-		path_line.points = points
+		tail = mv_cmp.path.back()
 	elif mv_cmp.destination != null:
-		path_line.points = grid.get_hex_path(hex_to_move, mv_cmp.destination)
-	else:
-		path_line.points = grid.get_hex_path(hex_to_move, target_hex)
+		points.append_array(grid.get_hex_path(hex_to_move, mv_cmp.destination))
+		tail = mv_cmp.destination
+
+	# Manual preview extends from the tail; auto preview only previews hover when idle
+	path_line.default_color = MANUAL_COLOUR if shift_held else AUTO_COLOUR
+	if shift_held or points.is_empty():
+		var leg: PackedVector2Array = grid.get_hex_path(tail, target_hex)
+		if points.is_empty():
+			points = leg
+		elif leg.size() > 1:
+			points.append_array(leg.slice(1))
+	path_line.points = points
 
 func _play_selected(hex, from_hex):
 	var selected = grid.get_piece(hex)
@@ -219,11 +209,12 @@ func _play_selected(hex, from_hex):
 	elif dist == 1:
 		board.supply(previous_selected, selected)
 
+func _hovered_hex() -> Vector2i:
+	return HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
+
 func _input(event):	
 	if event.is_action_pressed("select"):
-		# Gets the selected hex axial
-		var oddr_hex = grid.local_to_map(get_global_mouse_position())
-		var hex = HexUtils.utils.oddr_to_axial(oddr_hex)
+		var hex := _hovered_hex()
 		
 		# Checks the hex exists
 		if grid.Grid.has(hex):
@@ -285,13 +276,11 @@ func _input(event):
 						_deselect_piece()
 				
 	elif event.is_action_pressed("deselect"):
+		var hover_hex := _hovered_hex()
 		if attack_mode:
 			attack_mode = false
-			var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
 			_update_path_preview(hover_hex)
 		else:
-			var oddr_hex = grid.local_to_map(get_global_mouse_position())
-			var hover_hex = HexUtils.utils.oddr_to_axial(oddr_hex)
 			var hovered_piece = grid.get_piece(hover_hex)
 			# Selecting another piece 
 			if hovered_piece and hover_hex != hex_to_move:
@@ -303,8 +292,7 @@ func _input(event):
 		# Holding Shift enables manual pathing mode
 		if event.keycode == KEY_SHIFT and hex_to_move != null:
 			if event.pressed:
-				var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
-				_update_path_preview(hover_hex)
+				_update_path_preview(_hovered_hex())
 			else:
 				_deselect_piece()
 		# Key 1 toggles Attack Mode for a selected combatant
@@ -312,15 +300,13 @@ func _input(event):
 			var active_piece = grid.get_piece(hex_to_move)
 			if active_piece and active_piece.is_combatant:
 				attack_mode = not attack_mode
-				var hover_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
-				_update_path_preview(hover_hex)
+				_update_path_preview(_hovered_hex())
 		elif event.pressed and event.keycode == KEY_ESCAPE:
 			_deselect_piece()
 		
 	elif event is InputEventMouseMotion:
 		if hex_to_move != null:
-			var oddr_hex = grid.local_to_map(get_global_mouse_position())
-			var target_hex = HexUtils.utils.oddr_to_axial(oddr_hex)
+			var target_hex := _hovered_hex()
 			if target_hex != preview_hex:
 				_update_path_preview(target_hex)
 
@@ -336,20 +322,23 @@ func _clock_increment():
 
 	# Resolve movement
 	board.resolve_all_movement()
+	board.check_city_captures()
 
 	# Auto-resupply between adjacent allied pieces (iterate pieces, not every hex)
 	for piece in board.cities + board.units:
 		if not is_instance_valid(piece) or not piece.can_supply() or piece.get_hex() == null:
+			continue
+		if piece is City and piece.is_neutral:
 			continue
 		for adjacent in HexUtils.utils.axial_neighbours(piece.get_hex()):
 			var adj_piece = grid.get_piece(adjacent)
 			if adj_piece and is_instance_valid(adj_piece) and piece.is_allied == adj_piece.is_allied:
 				board.supply(piece, adj_piece)
 
-	# Replenish cities unless besieged
+	# Replenish cities unless neutral or besieged
 	for city in board.cities:
-		if not city.is_sieged(grid):
-			city.restore(100)
+		if not city.is_neutral and not city.is_sieged(grid):
+			city.resource_comp.clock_cycle()
 
 	# Deplete units and remove starved
 	board.deplete_units()
@@ -358,7 +347,7 @@ func _clock_increment():
 			unit.weeks += 1
 	board.unfreeze_all()
 	
-	control_map.update_control()
+	territory_map.update_territory()
 
 	# Plan enemy's moves
 	enemy_ai.take_turn()

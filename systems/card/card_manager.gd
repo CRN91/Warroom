@@ -251,12 +251,7 @@ func _resolve_actions(actions: Array) -> void:
 					if target != null:
 						board.modify_unit(target, action)
 				"modify_hex":
-					var hex = board.modify_hex(action, active_unit)
-					if hex != null:
-						if action.has("tag"):
-							world_flags[str(action["tag"])] = current_week
-						if action.has("remove_tag"):
-							world_flags.erase(str(action["remove_tag"]))
+					board.modify_hex(action, active_unit)
 				_:
 					push_error("CardManager: unknown action '%s'" % action.get("type", ""))
 

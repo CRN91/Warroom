@@ -12,23 +12,23 @@ func _ready() -> void:
 func get_resources() -> int:
 	return resources
 	
-func deplete(x: int) -> bool:
-	resources -= x
+func deplete(amount: int) -> bool:
+	resources -= amount
 	if resources <= 0:
 		return true
 	return false
 
-func set_max_resources(x: int) -> void:
-	max_resources = x
+func set_max_resources(new_max: int) -> void:
+	max_resources = new_max
 	
 func get_max_resources() -> int:
 	return max_resources
 
-func set_resupply_rate(x: int) -> void:
-	weekly_resupply_rate = x
+func set_resupply_rate(rate: int) -> void:
+	weekly_resupply_rate = rate
 
-func resupply(x: int) -> void:
-	resources += x
+func resupply(amount: int) -> void:
+	resources += amount
 	if resources > max_resources:
 		resources = max_resources
 

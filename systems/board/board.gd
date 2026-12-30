@@ -41,7 +41,7 @@ func generate_capitals() -> void:
 	add_child(player_cap, true)
 	player_cap.set_hex(bottom_hexes.pick_random(), grid)
 	player_cap.is_capital = true
-	player_cap.capital_captured.connect(func(c): capital_captured.emit(c))
+	player_cap.capital_captured.connect(func(city): capital_captured.emit(city))
 	player_capital = player_cap
 	cities.append(player_cap)
 
@@ -50,7 +50,7 @@ func generate_capitals() -> void:
 	add_child(enemy_cap, true)
 	enemy_cap.set_enemy()
 	enemy_cap.is_capital = true
-	enemy_cap.capital_captured.connect(func(c): capital_captured.emit(c))
+	enemy_cap.capital_captured.connect(func(city): capital_captured.emit(city))
 	enemy_cap.set_hex(top_hexes.pick_random(), grid)
 	enemy_capital = enemy_cap
 	cities.append(enemy_cap)
@@ -74,33 +74,33 @@ func _free_hex_near(center: Vector2i):
 			return candidate
 	return null
 
+# Resolves a reference ("player_capital", "enemy_capital", "active_unit", hex tag, or city name) to a hex
+func _find_anchor_hex(ref, anchor_unit = null):
+	var key := str(ref)
+	if key == "active_unit" and is_instance_valid(anchor_unit):
+		return anchor_unit.get_hex()
+	if key == "player_capital" and is_instance_valid(player_capital):
+		return player_capital.get_hex()
+	if key == "enemy_capital" and is_instance_valid(enemy_capital):
+		return enemy_capital.get_hex()
+	var tagged_hex = grid.find_hex_by_tag(key)
+	if tagged_hex != null:
+		return tagged_hex
+	for city in cities:
+		if is_instance_valid(city) and (city.name == key or city.unit_name == key):
+			return city.get_hex()
+	return null
+
 # Turns a "near" value from deck.json into an empty hex to spawn on
 func _resolve_spawn_hex(near):
-	# Specific coords
 	if near is Array and near.size() == 2:
 		var exact_hex := Vector2i(int(near[0]), int(near[1]))
 		if grid.Grid.has(exact_hex) and grid.is_passable(exact_hex) and grid.get_piece(exact_hex) == null:
 			return exact_hex
 		return _free_hex_near(exact_hex) if grid.Grid.has(exact_hex) else null
 
-	# Capital city or tagged hex
-	var target_city: City = null
-	if near == "player_capital":
-		target_city = player_capital
-	elif near == "enemy_capital":
-		target_city = enemy_capital
-	else:
-		var tagged_hex = grid.find_hex_by_tag(str(near))
-		if tagged_hex != null:
-			return _free_hex_near(tagged_hex)
-		for city in cities:
-			if city.name == str(near) or city.unit_name == str(near):
-				target_city = city
-				break
-
-	if target_city == null or target_city.get_hex() == null:
-		return null
-	return _free_hex_near(target_city.get_hex())
+	var anchor_hex = _find_anchor_hex(near)
+	return _free_hex_near(anchor_hex) if anchor_hex != null else null
 
 # Spawns a unit from a card action
 func spawn_unit(unit_data: Dictionary):
@@ -258,7 +258,7 @@ func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> boo
 
 	return true
 
-# Applies a "modify_unit" card action (resources delta or kill, no team swapping)
+# Card based kill or deplete unit resources
 func modify_unit(unit, action: Dictionary) -> void:
 	if not is_instance_valid(unit):
 		return
@@ -275,12 +275,11 @@ func modify_unit(unit, action: Dictionary) -> void:
 		elif delta < 0:
 			if unit.deplete(-delta):
 				if unit is City:
-					unit.resource_comp.resources = maxi(0, unit.get_resources())
+					unit.set_neutral()
 				else:
 					_die(unit)
 
-# Applies a "modify_hex" card action (adds or removes a string tag on a hex)
-# Returns the modified hex Vector2i, or null if no valid hex was found
+# Finds a valid hex, adds a tag and returns the hex, null if none found
 func modify_hex(action: Dictionary, anchor_unit = null):
 	var target_hex = _resolve_target_hex(action, anchor_unit)
 	if target_hex == null:
@@ -300,21 +299,7 @@ func _resolve_target_hex(action: Dictionary, anchor_unit = null):
 		return exact_hex if grid.Grid.has(exact_hex) else null
 
 	if action.has("near"):
-		var near = action["near"]
-		var anchor_hex = null
-		if near == "active_unit" and is_instance_valid(anchor_unit):
-			anchor_hex = anchor_unit.get_hex()
-		elif near == "player_capital" and is_instance_valid(player_capital):
-			anchor_hex = player_capital.get_hex()
-		elif near == "enemy_capital" and is_instance_valid(enemy_capital):
-			anchor_hex = enemy_capital.get_hex()
-		else:
-			anchor_hex = grid.find_hex_by_tag(str(near))
-			if anchor_hex == null:
-				for city in cities:
-					if is_instance_valid(city) and (city.name == str(near) or city.unit_name == str(near)):
-						anchor_hex = city.get_hex()
-						break
+		var anchor_hex = _find_anchor_hex(action["near"], anchor_unit)
 		if anchor_hex == null:
 			return null
 		return anchor_hex if exact else _free_hex_near(anchor_hex)
@@ -323,15 +308,15 @@ func _resolve_target_hex(action: Dictionary, anchor_unit = null):
 		return anchor_unit.get_hex() if exact else _free_hex_near(anchor_unit.get_hex())
 
 	# Fallback: pick a random empty passable hex on the board
-	var empty_hexes: Array = grid.Grid.keys().filter(func(h): return grid.is_passable(h) and grid.get_piece(h) == null)
+	var empty_hexes: Array = grid.Grid.keys().filter(func(hex): return grid.is_passable(hex) and grid.get_piece(hex) == null)
 	return empty_hexes.pick_random() if not empty_hexes.is_empty() else null
 
 func _piece_matches_label(piece, label: String) -> bool:
 	match label:
 		"player_capital": return piece == player_capital
 		"enemy_capital": return piece == enemy_capital
-		"player_city": return piece is City and piece.is_allied
-		"enemy_city": return piece is City and not piece.is_allied
+		"player_city": return piece is City and not piece.is_neutral and piece.is_allied
+		"enemy_city": return piece is City and not piece.is_neutral and not piece.is_allied
 		"any_city": return piece is City
 		"ally_unit": return not (piece is City) and piece.is_allied
 		"enemy_unit": return not (piece is City) and not piece.is_allied
@@ -387,7 +372,7 @@ func resolve_all_combat() -> void:
 		var target_valid: bool = victim != null and is_instance_valid(victim)
 		if attacker.attack(victim if target_valid else null):
 			if victim is City:
-				victim.capture(attacker.is_allied)
+				victim.set_neutral()
 			elif not (victim in to_die):
 				to_die.append(victim)
 				# Raid the remains if an adjacent unit kills a logistics unit
@@ -406,6 +391,14 @@ func resolve_all_combat() -> void:
 		if is_instance_valid(dead_piece):
 			_die(dead_piece)
 
+	check_city_captures()
+
+# Checks all cities at 0 resources for uncontested adjacent capture
+func check_city_captures() -> void:
+	for city in cities:
+		if is_instance_valid(city):
+			city.check_capture(grid)
+
 # Weekly resource drain
 func deplete_units() -> void:
 	for unit in units.duplicate():
@@ -414,6 +407,8 @@ func deplete_units() -> void:
 
 # Transfers resources from the higher-tier supplier to the lower-tier ally
 func supply(piece_a, piece_b) -> void:
+	if (piece_a is City and piece_a.is_neutral) or (piece_b is City and piece_b.is_neutral):
+		return
 	# Supplies can't cross a river without a bridge
 	if not grid.is_crossable(piece_a.get_hex(), piece_b.get_hex()):
 		return

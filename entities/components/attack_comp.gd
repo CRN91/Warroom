@@ -41,7 +41,7 @@ func can_reach(hex: Vector2i, grid) -> bool:
 	var dist: int = HexUtils.utils.axial_distance(unit.get_hex(), hex)
 	if dist < 1 or dist > attack_range:
 		return false
-	if grid.is_fire_blocked(unit.get_hex(), hex):
+	if not grid.is_line_of_sight(unit.get_hex(), hex):
 		return false
 	return fires_over_rivers or grid.is_crossable(unit.get_hex(), hex)
 
@@ -72,8 +72,8 @@ func get_target(grid):
 	if unit.is_frozen:
 		return null
 
-	# Clear dead targets or cities that flipped to our side
-	if target != null and (not is_instance_valid(target) or unit.is_allied == target.is_allied):
+	# Clear dead targets, neutral cities, or cities that flipped to our side
+	if target != null and (not is_instance_valid(target) or (target is City and target.is_neutral) or unit.is_allied == target.is_allied):
 		target = null
 
 	if target != null and unit.get_hex() != null and target.get_hex() != null:
@@ -96,21 +96,21 @@ func _acquire_target(grid):
 		if not grid.Grid.has(hex) or not can_reach(hex, grid):
 			continue
 		var candidate = grid.get_piece(hex)
-		if candidate != null and unit.is_allied != candidate.is_allied:
+		if candidate != null and not (candidate is City and candidate.is_neutral) and unit.is_allied != candidate.is_allied:
 			candidates.append(candidate)
 
 	if candidates.is_empty():
 		return null
 
 	# Priority: combatants -> logistics -> cities
-	for c in candidates:
-		if c.is_combatant:
-			target = c
-			return c
-	for c in candidates:
-		if c.unit_type == "logistics":
-			target = c
-			return c
+	for candidate in candidates:
+		if candidate.is_combatant:
+			target = candidate
+			return candidate
+	for candidate in candidates:
+		if candidate.unit_type == "logistics":
+			target = candidate
+			return candidate
 
 	target = candidates[0]
 	return target

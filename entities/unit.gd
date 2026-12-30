@@ -77,9 +77,9 @@ func set_hex(new_hex: Vector2i, grid) -> void:
 # Resource helpers
 func get_resources(): return resource_comp.get_resources()
 func get_max_resources(): return resource_comp.get_max_resources()
-func deplete(x): return resource_comp.deplete(x)
+func deplete(amount): return resource_comp.deplete(amount)
 func auto_deplete(): return resource_comp.deplete(weekly_deplete)
-func restore(x): resource_comp.resupply(x)
+func restore(amount): resource_comp.resupply(amount)
 func set_player():
 	is_allied = true
 	_apply_team_texture()

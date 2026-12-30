@@ -72,15 +72,15 @@ func get_next_step(grid, board_units: Array = []):
 # Auto mode helper: routes around idle units while letting convoys follow moving units
 func _route_to_destination(grid, board_units: Array = []) -> Array[Vector2i]:
 	var idle_units: Array = []
-	for u in board_units:
-		if not is_instance_valid(u) or u == piece or not u.can_move():
+	for unit in board_units:
+		if not is_instance_valid(unit) or unit == piece or not unit.can_move():
 			continue
-		var u_hex = u.get_hex()
-		if u_hex == null or u_hex == destination:
+		var unit_hex = unit.get_hex()
+		if unit_hex == null or unit_hex == destination:
 			continue
-		var m_comp = u.movement_comp
+		var m_comp = unit.movement_comp
 		if m_comp.destination == null and m_comp.path.size() == 0:
-			idle_units.append(u_hex)
+			idle_units.append(unit_hex)
 
 	# Pass 1: route around parked units (moving units stay passable for convoys)
 	var astar_path = grid.get_map_path(piece.hex, destination, idle_units)

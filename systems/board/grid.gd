@@ -6,12 +6,8 @@ const BRIDGE_TEX := preload("res://assets/bridge.png")
 const RIVER_COLOR := Color(0.21, 0.54, 0.86)
 const BROKEN_BRIDGE_COLOR := Color(0.80, 0.21, 0.21)
 const RIVER_WIDTH := 0.20 # Fraction of hex_size
-const MAX_MAP_ATTEMPTS := 20
 
-const TERRAIN_TYPES := {
-	"plain":    { "passable": true,  "weight": 1.0 },
-	"mountain": { "passable": false, "weight": 0.0 },
-}
+const TERRAIN_TYPES := ["plain", "mountain"]
 
 @onready var base_layer: TileMapLayer = $base
 @onready var select_layer: TileMapLayer = $select
@@ -19,7 +15,6 @@ const TERRAIN_TYPES := {
 @export var radius: int = 4
 var Grid = {}
 var rivers: Dictionary = {} # edge_key -> { "a": Vector2i, "b": Vector2i, "crossing": "river", "bridge" or "broken_bridge" }
-var river_sides: Dictionary = {} # hex -> 0 for the player's bank, 1 for the enemy's
 var hex_size: float = 32.0
 
 var highlights = []
@@ -33,15 +28,15 @@ var next_id = 0
 
 func _ready():
 	base_layer.show_behind_parent = true
+	hex_size = base_layer.tile_set.tile_size.y * 0.5
 	_make_grid_axial()
-	_compute_hex_size()
 
 func _make_grid_axial():
 	var grid_list = HexUtils.utils.cube_spiral(Vector3i(0,0,0), radius)
 
-	for i in grid_list:
-		var oddr = HexUtils.utils.axial_to_oddr(i)
-		var hex = Vector2i(i.x, i.y)
+	for cube_hex in grid_list:
+		var oddr = HexUtils.utils.axial_to_oddr(cube_hex)
+		var hex = Vector2i(cube_hex.x, cube_hex.y)
 
 		Grid[hex] = {
 			"Piece": null,
@@ -63,13 +58,6 @@ func _make_grid_axial():
 			if Grid.has(adj):
 				astar.connect_points(id, hex_to_id[adj], false)
 
-func _compute_hex_size() -> void:
-	for hex in Grid:
-		for nb in HexUtils.utils.axial_neighbours(hex):
-			if Grid.has(nb):
-				hex_size = get_hex_pos(hex).distance_to(get_hex_pos(nb)) / sqrt(3.0)
-				return
-
 func _update_grid(hex, disable=true):
 	var id = hex_to_id[hex]
 	astar.set_point_disabled(id, disable)
@@ -80,40 +68,34 @@ func enable_hex(hex):
 func disable_hex(hex):
 	_update_grid(hex)
 
-func connect_hexes(a: Vector2i, b: Vector2i) -> void:
-	if hex_to_id.has(a) and hex_to_id.has(b):
-		astar.connect_points(hex_to_id[a], hex_to_id[b], true)
+func connect_hexes(hex_a: Vector2i, hex_b: Vector2i) -> void:
+	if hex_to_id.has(hex_a) and hex_to_id.has(hex_b):
+		astar.connect_points(hex_to_id[hex_a], hex_to_id[hex_b], true)
 
-func disconnect_hexes(a: Vector2i, b: Vector2i) -> void:
-	if hex_to_id.has(a) and hex_to_id.has(b):
-		astar.disconnect_points(hex_to_id[a], hex_to_id[b], true)
+func disconnect_hexes(hex_a: Vector2i, hex_b: Vector2i) -> void:
+	if hex_to_id.has(hex_a) and hex_to_id.has(hex_b):
+		astar.disconnect_points(hex_to_id[hex_a], hex_to_id[hex_b], true)
 
 func local_to_map(pos: Vector2) -> Vector2i: return base_layer.local_to_map(pos)
 
-# Returns the piece sitting on a hex (or null if empty)
 func get_piece(hex: Vector2i):
 	return Grid[hex]["Piece"] if Grid.has(hex) else null
 
-# Stores a piece (or null) on a hex
 func set_piece(hex: Vector2i, piece = null) -> void:
 	if Grid.has(hex):
 		Grid[hex]["Piece"] = piece
 
-# Adds a string tag to a hex
 func add_hex_tag(hex: Vector2i, tag: String) -> void:
 	if Grid.has(hex) and not (tag in Grid[hex]["tags"]):
 		Grid[hex]["tags"].append(tag)
 
-# Removes a string tag from a hex
 func remove_hex_tag(hex: Vector2i, tag: String) -> void:
 	if Grid.has(hex):
 		Grid[hex]["tags"].erase(tag)
 
-# Returns true if a hex carries the given tag
 func has_hex_tag(hex: Vector2i, tag: String) -> bool:
 	return Grid.has(hex) and tag in Grid[hex]["tags"]
 
-# Returns the first hex carrying the given tag (or null if none)
 func find_hex_by_tag(tag: String):
 	for hex in Grid:
 		if tag in Grid[hex]["tags"]:
@@ -122,10 +104,10 @@ func find_hex_by_tag(tag: String):
 
 # --- Terrain & Rivers ---
 
-func edge_key(a: Vector2i, b: Vector2i) -> String:
-	if a.x < b.x or (a.x == b.x and a.y <= b.y):
-		return "%d,%d|%d,%d" % [a.x, a.y, b.x, b.y]
-	return "%d,%d|%d,%d" % [b.x, b.y, a.x, a.y]
+func edge_key(hex_a: Vector2i, hex_b: Vector2i) -> String:
+	if hex_a.x < hex_b.x or (hex_a.x == hex_b.x and hex_a.y <= hex_b.y):
+		return "%d,%d|%d,%d" % [hex_a.x, hex_a.y, hex_b.x, hex_b.y]
+	return "%d,%d|%d,%d" % [hex_b.x, hex_b.y, hex_a.x, hex_a.y]
 
 func get_terrain(hex: Vector2i) -> String:
 	return Grid[hex]["terrain"] if Grid.has(hex) else ""
@@ -133,99 +115,185 @@ func get_terrain(hex: Vector2i) -> String:
 func set_terrain(hex: Vector2i, terrain_type: String) -> void:
 	if not Grid.has(hex) or not TERRAIN_TYPES.has(terrain_type):
 		return
+
 	Grid[hex]["terrain"] = terrain_type
-	var info: Dictionary = TERRAIN_TYPES[terrain_type]
-	if bool(info["passable"]):
-		enable_hex(hex)
-		astar.set_point_weight_scale(hex_to_id[hex], float(info["weight"]))
-	else:
+	if terrain_type == "mountain":
 		disable_hex(hex)
+	else:
+		enable_hex(hex)
 	queue_redraw()
 
 func is_passable(hex: Vector2i) -> bool:
 	if not Grid.has(hex):
 		return false
-	var terrain_type: String = Grid[hex]["terrain"]
-	return bool(TERRAIN_TYPES.get(terrain_type, TERRAIN_TYPES["plain"])["passable"])
 
-# True if a mountain stands between two hexes, so nothing can fire from one to the other
-func is_fire_blocked(from: Vector2i, to: Vector2i) -> bool:
-	# A line can run exactly between two hexes. Checking just to each side of it means
-	# both hexes have to be mountains, and the answer is the same in both directions.
-	var nudge := Vector2(0.001, 0.002)
-	return _line_hits_mountain(from, to, nudge) and _line_hits_mountain(from, to, -nudge)
+	return Grid[hex]["terrain"] != "mountain"
 
-func _line_hits_mountain(from: Vector2i, to: Vector2i, nudge: Vector2) -> bool:
-	var steps: int = HexUtils.utils.axial_distance(from, to)
-	for i in range(1, steps):
-		var point := Vector2(from).lerp(Vector2(to), float(i) / steps) + nudge
-		if get_terrain(_nearest_hex(point)) == "mountain":
-			return true
-	return false
+# True if no mountain lies directly between two hexes on the same hex axis
+func is_line_of_sight(axial_a: Vector2i, axial_b: Vector2i) -> bool:
+	for hex in HexUtils.utils.axial_line(axial_a, axial_b):
+		if get_terrain(hex) == "mountain":
+			return false
+	return true
 
-# Rounds a point between hexes to the hex it falls in
-func _nearest_hex(point: Vector2) -> Vector2i:
-	var cube := Vector3(point.x, point.y, -point.x - point.y)
-	var hex := cube.round()
-	var error := (hex - cube).abs()
-	# Rounding can break the x + y + z = 0 rule, so work out the least accurate one from the other two
-	if error.x > error.y and error.x > error.z:
-		hex.x = -hex.y - hex.z
-	elif error.y > error.z:
-		hex.y = -hex.x - hex.z
-	return Vector2i(int(hex.x), int(hex.y))
+func is_river_edge(hex_a: Vector2i, hex_b: Vector2i) -> bool:
+	return rivers.has(edge_key(hex_a, hex_b))
 
-func is_river_edge(a: Vector2i, b: Vector2i) -> bool:
-	return rivers.has(edge_key(a, b))
+func is_crossable(hex_a: Vector2i, hex_b: Vector2i) -> bool:
+	return get_crossing(hex_a, hex_b) in ["", "bridge"]
 
-func is_crossable(a: Vector2i, b: Vector2i) -> bool:
-	return get_crossing(a, b) in ["", "bridge"]
+func get_crossing(hex_a: Vector2i, hex_b: Vector2i) -> String:
+	var key := edge_key(hex_a, hex_b)
+	return rivers[key]["crossing"] if rivers.has(key) else ""
 
-# What lies between two hexes: "river", "bridge", "broken_bridge", or "" if there is no river
-func get_crossing(a: Vector2i, b: Vector2i) -> String:
-	var k := edge_key(a, b)
-	return rivers[k]["crossing"] if rivers.has(k) else ""
-
-func set_crossing(a: Vector2i, b: Vector2i, crossing: String) -> void:
-	rivers[edge_key(a, b)]["crossing"] = crossing
+func set_crossing(hex_a: Vector2i, hex_b: Vector2i, crossing: String) -> void:
+	var key := edge_key(hex_a, hex_b)
+	if not rivers.has(key):
+		return
+	rivers[key]["crossing"] = crossing
 	if crossing == "bridge":
-		connect_hexes(a, b)
+		connect_hexes(hex_a, hex_b)
 	else:
-		disconnect_hexes(a, b)
+		disconnect_hexes(hex_a, hex_b)
 	queue_redraw()
 
-func build_bridge(a: Vector2i, b: Vector2i) -> bool:
-	if get_crossing(a, b) != "river":
+func build_bridge(hex_a: Vector2i, hex_b: Vector2i) -> bool:
+	if get_crossing(hex_a, hex_b) != "river":
 		return false
-	set_crossing(a, b, "bridge")
+	set_crossing(hex_a, hex_b, "bridge")
 	return true
 
-func break_bridge(a: Vector2i, b: Vector2i) -> bool:
-	if get_crossing(a, b) != "bridge":
+func break_bridge(hex_a: Vector2i, hex_b: Vector2i) -> bool:
+	if get_crossing(hex_a, hex_b) != "bridge":
 		return false
-	set_crossing(a, b, "broken_bridge")
+	set_crossing(hex_a, hex_b, "broken_bridge")
 	return true
 
-func repair_bridge(a: Vector2i, b: Vector2i) -> bool:
-	if get_crossing(a, b) != "broken_bridge":
+func repair_bridge(hex_a: Vector2i, hex_b: Vector2i) -> bool:
+	if get_crossing(hex_a, hex_b) != "broken_bridge":
 		return false
-	set_crossing(a, b, "bridge")
+	set_crossing(hex_a, hex_b, "bridge")
 	return true
 
-# Generates a meandering river with starting bridge(s) and impassable mountains
-func generate_terrain(capital_hexes: Array, city_hexes: Array, occupied: Array = [], mountain_fraction: float = 0.10, bridge_count: int = 1) -> void:
-	for attempt in range(MAX_MAP_ATTEMPTS):
-		_clear_terrain()
-		river_sides = _generate_river(capital_hexes, city_hexes, bridge_count)
-		_generate_mountains(capital_hexes, city_hexes, occupied + _bridge_endpoint_hexes(), mountain_fraction, river_sides)
-		if _capitals_connected(capital_hexes):
-			return
-	push_error("Grid: no route between the capitals after %d attempts" % MAX_MAP_ATTEMPTS)
+# Cuts a meandering river west-to-east across the middle of the map
+func generate_river() -> void:
+	_clear_terrain()
+	# Pick a cut row per column so the river meanders near the center without reaching the capitals
+	var max_offset: int = maxi(0, radius - 3)
+	var cut_row: Dictionary = {}
+	var row := randi_range(-max_offset, max_offset)
+	for col in range(-radius, radius + 1):
+		row = clampi(row + randi_range(-1, 1), -max_offset, max_offset)
+		cut_row[col] = row
+
+	# Any edge crossing from north bank (y <= cut) to south bank (y > cut) becomes a river
+	for hex in Grid:
+		var oddr: Vector2i = HexUtils.utils.axial_to_oddr(hex)
+		if oddr.y > cut_row[oddr.x]:
+			continue
+		for nb in HexUtils.utils.axial_neighbours(hex):
+			if not Grid.has(nb):
+				continue
+			var nb_oddr: Vector2i = HexUtils.utils.axial_to_oddr(nb)
+			if nb_oddr.y > cut_row[nb_oddr.x]:
+				rivers[edge_key(hex, nb)] = { "a": hex, "b": nb, "crossing": "river" }
+				disconnect_hexes(hex, nb)
+	queue_redraw()
+
+# Places bridges on river edges, preferring crossings where both banks belong to the same territory
+func place_bridges(city_hexes: Array = [], owners: Dictionary = {}, bridge_count: int = 2) -> void:
+	if bridge_count <= 0 or rivers.is_empty():
+		return
+
+	var valid: Array = []
+	for edge in rivers.values():
+		if not (edge["a"] in city_hexes) and not (edge["b"] in city_hexes) and is_passable(edge["a"]) and is_passable(edge["b"]):
+			valid.append(edge)
+
+	# Group crossings where both banks are held by the same non-neutral territory
+	var by_owner: Dictionary = {} # owner_id -> Array of edges
+	var fallback: Array = []
+	for edge in valid:
+		var owner_a = owners.get(edge["a"], 0)
+		if owner_a != 0 and owner_a == owners.get(edge["b"], 0):
+			if not by_owner.has(owner_a):
+				by_owner[owner_a] = []
+			by_owner[owner_a].append(edge)
+		else:
+			fallback.append(edge)
+
+	for list in by_owner.values():
+		list.shuffle()
+
+	# Pick round-robin across sides so each nation gets a bridgehead if it has one
+	var chosen: Array = []
+	var owner_keys: Array = by_owner.keys()
+	owner_keys.shuffle()
+	while chosen.size() < bridge_count and not owner_keys.is_empty():
+		for owner_id in owner_keys.duplicate():
+			if chosen.size() >= bridge_count:
+				break
+			var list: Array = by_owner[owner_id]
+			if list.is_empty():
+				owner_keys.erase(owner_id)
+			else:
+				chosen.append(list.pop_back())
+
+	# Fill any remaining bridges from other valid river edges (nearest a city)
+	if chosen.size() < bridge_count and not fallback.is_empty():
+		if not city_hexes.is_empty():
+			fallback.sort_custom(func(edge_a, edge_b): return _edge_city_dist(edge_a, city_hexes) < _edge_city_dist(edge_b, city_hexes))
+		else:
+			fallback.shuffle()
+		for edge in fallback:
+			if chosen.size() >= bridge_count:
+				break
+			chosen.append(edge)
+
+	for edge in chosen:
+		build_bridge(edge["a"], edge["b"])
+
+# Scatters impassable mountains across open hexes without blocking cities, bridges, or capital routes
+func generate_mountains(capital_hexes: Array, city_hexes: Array, occupied: Array = [], mountain_fraction: float = 0.10) -> void:
+	var protected: Dictionary = {}
+	for protected_hex in city_hexes + capital_hexes:
+		protected[protected_hex] = true
+		for nb in HexUtils.utils.axial_neighbours(protected_hex):
+			protected[nb] = true
+	for protected_hex in occupied + _bridge_endpoint_hexes():
+		protected[protected_hex] = true
+
+	var candidates: Array = []
+	for hex in Grid:
+		if not protected.has(hex) and get_piece(hex) == null:
+			candidates.append(hex)
+	candidates.shuffle()
+
+	var target: int = clampi(int(Grid.size() * mountain_fraction), 2, int(Grid.size() / 4.0))
+	for idx in range(mini(target, candidates.size())):
+		set_terrain(candidates[idx], "mountain")
+
+	_ensure_capitals_connected(capital_hexes)
+	queue_redraw()
+
+# Progressively removes mountains (and adds a bridge if needed) until both capitals can reach each other
+func _ensure_capitals_connected(capital_hexes: Array) -> void:
+	if _capitals_connected(capital_hexes):
+		return
+	for hex in Grid:
+		if get_terrain(hex) == "mountain":
+			set_terrain(hex, "plain")
+			if _capitals_connected(capital_hexes):
+				return
+	for edge in rivers.values():
+		if edge["crossing"] != "bridge" and build_bridge(edge["a"], edge["b"]):
+			if _capitals_connected(capital_hexes):
+				return
 
 # Removes every river and mountain so the map can be generated again
 func _clear_terrain() -> void:
-	for e in rivers.values():
-		connect_hexes(e["a"], e["b"])
+	for edge in rivers.values():
+		connect_hexes(edge["a"], edge["b"])
 	rivers.clear()
 	for hex in Grid:
 		if get_terrain(hex) == "mountain":
@@ -234,153 +302,40 @@ func _clear_terrain() -> void:
 
 func _bridge_endpoint_hexes() -> Array:
 	var out: Array = []
-	for k in rivers:
-		var e: Dictionary = rivers[k]
-		if e["crossing"] == "bridge":
-			out.append(e["a"])
-			out.append(e["b"])
+	for edge in rivers.values():
+		if edge["crossing"] == "bridge":
+			out.append(edge["a"])
+			out.append(edge["b"])
 	return out
 
-func _generate_river(capital_hexes: Array, city_hexes: Array, bridge_count: int) -> Dictionary:
-	var side := _grow_territories(capital_hexes)
-	if side.is_empty():
-		return side
-
-	var seen: Dictionary = {}
-	for hex in Grid:
-		for nb in HexUtils.utils.axial_neighbours(hex):
-			if not Grid.has(nb):
-				continue
-			var k := edge_key(hex, nb)
-			if seen.has(k):
-				continue
-			seen[k] = true
-			if side.get(hex, 0) != side.get(nb, 0):
-				rivers[k] = { "a": hex, "b": nb, "crossing": "river" }
-
-	# Place starting bridge(s) on river crossings nearest a city (never directly on a city hex)
-	if bridge_count > 0 and not rivers.is_empty():
-		var candidate_edges: Array = []
-		for k in rivers:
-			var e: Dictionary = rivers[k]
-			if not (e["a"] in city_hexes) and not (e["b"] in city_hexes):
-				candidate_edges.append(k)
-
-		candidate_edges.sort_custom(func(x, y): return _edge_city_dist(rivers[x], city_hexes) < _edge_city_dist(rivers[y], city_hexes))
-		for i in range(mini(bridge_count, candidate_edges.size())):
-			rivers[candidate_edges[i]]["crossing"] = "bridge"
-
-	# Cut all unbridged river borders in A*
-	for k in rivers:
-		var e: Dictionary = rivers[k]
-		if e["crossing"] != "bridge":
-			disconnect_hexes(e["a"], e["b"])
-
-	return side
-
-func _grow_territories(capital_hexes: Array) -> Dictionary:
-	var side: Dictionary = {}
-	if capital_hexes.size() < 2:
-		return side
-
-	var frontiers: Array = [[], []]
-	for i in range(2):
-		var cap: Vector2i = capital_hexes[i]
-		side[cap] = i
-		frontiers[i].append(cap)
-
-	var turn := randi() % 2
-	while not frontiers[0].is_empty() or not frontiers[1].is_empty():
-		var i := turn if not frontiers[turn].is_empty() else 1 - turn
-
-		var idx: int = randi() % frontiers[i].size()
-		var cur: Vector2i = frontiers[i][idx]
-
-		var unclaimed: Array = []
-		for nb in HexUtils.utils.axial_neighbours(cur):
-			if Grid.has(nb) and not side.has(nb):
-				unclaimed.append(nb)
-
-		if unclaimed.is_empty():
-			frontiers[i].remove_at(idx)
-		else:
-			var pick: Vector2i = unclaimed[randi() % unclaimed.size()]
-			side[pick] = i
-			frontiers[i].append(pick)
-			turn = 1 - i
-
-	return side
-
-func _edge_city_dist(e: Dictionary, city_hexes: Array) -> int:
+func _edge_city_dist(edge: Dictionary, city_hexes: Array) -> int:
 	var best := 9999
-	for c in city_hexes:
-		best = mini(best, HexUtils.utils.axial_distance(e["a"], c))
-		best = mini(best, HexUtils.utils.axial_distance(e["b"], c))
+	for city_hex in city_hexes:
+		best = mini(best, HexUtils.utils.axial_distance(edge["a"], city_hex))
+		best = mini(best, HexUtils.utils.axial_distance(edge["b"], city_hex))
 	return best
 
-func _generate_mountains(capital_hexes: Array, city_hexes: Array, occupied: Array, mfraction: float, side: Dictionary = {}) -> void:
-	var protected: Dictionary = {}
-	for h in city_hexes:
-		protected[h] = true
-		for nb in HexUtils.utils.axial_neighbours(h):
-			protected[nb] = true
-	for h in capital_hexes:
-		protected[h] = true
-	for h in occupied:
-		protected[h] = true
-
-	var side_candidates: Array = [[], []]
-	for hex in Grid:
-		if protected.has(hex) or get_piece(hex) != null:
-			continue
-		side_candidates[side.get(hex, 0)].append(hex)
-
-	side_candidates[0].shuffle()
-	side_candidates[1].shuffle()
-
-	var target: int = clampi(int(Grid.size() * mfraction), 2, int(Grid.size() / 4.0))
-	var half: int = target / 2
-	var counts: Array[int] = [half, target - half]
-	for s in range(2):
-		for i in range(mini(counts[s], side_candidates[s].size())):
-			set_terrain(side_candidates[s][i], "mountain")
-
-	_open_surrounded_cities(city_hexes, capital_hexes)
-
-func _open_surrounded_cities(city_hexes: Array, capital_hexes: Array) -> void:
-	# Never completely surround a city or capital
-	for h in city_hexes + capital_hexes:
-		if not Grid.has(h):
-			continue
-		var open := false
-		for nb in HexUtils.utils.axial_neighbours(h):
-			if Grid.has(nb) and is_passable(nb) and is_crossable(h, nb):
-				open = true
-				break
-		if not open:
-			for nb in HexUtils.utils.axial_neighbours(h):
-				if get_terrain(nb) == "mountain":
-					set_terrain(nb, "plain")
-					break
-
-# True if a unit could walk from one capital to the other
+# True if a unit could walk from one capital to the other using the A* graph
 func _capitals_connected(capital_hexes: Array) -> bool:
-	var goal: Vector2i = capital_hexes[1]
-	var seen: Dictionary = { capital_hexes[0]: true }
-	var stack: Array = [capital_hexes[0]]
-	while not stack.is_empty():
-		var cur: Vector2i = stack.pop_back()
-		for nb in HexUtils.utils.axial_neighbours(cur):
-			if not Grid.has(nb) or seen.has(nb) or not is_crossable(cur, nb):
-				continue
-			if nb == goal:
-				return true
-			# Mountains and cities are disabled, so units can't walk through them
-			if astar.is_point_disabled(hex_to_id[nb]):
-				continue
-			seen[nb] = true
-			stack.append(nb)
-	return false
+	if capital_hexes.size() < 2:
+		return true
+	var cap_a: Vector2i = capital_hexes[0]
+	var cap_b: Vector2i = capital_hexes[1]
+	if not hex_to_id.has(cap_a) or not hex_to_id.has(cap_b):
+		return false
+
+	var id_a: int = hex_to_id[cap_a]
+	var id_b: int = hex_to_id[cap_b]
+	var was_disabled_a: bool = astar.is_point_disabled(id_a)
+	var was_disabled_b: bool = astar.is_point_disabled(id_b)
+	astar.set_point_disabled(id_a, false)
+	astar.set_point_disabled(id_b, false)
+
+	var connected: bool = not astar.get_id_path(id_a, id_b).is_empty()
+
+	astar.set_point_disabled(id_a, was_disabled_a)
+	astar.set_point_disabled(id_b, was_disabled_b)
+	return connected
 
 # --- Coordinates & Pathfinding ---
 
@@ -427,38 +382,42 @@ func get_map_path(start_hex: Vector2i, end_hex: Vector2i, temp_blocked: Array = 
 # --- Rendering & Selection ---
 
 func _draw() -> void:
-	var m_size := Vector2.ONE * (hex_size * 2.0)
+	_draw_mountains()
+	_draw_rivers()
+
+func _draw_mountains() -> void:
+	var sprite_size := Vector2.ONE * (hex_size * 2.0)
 	for hex in Grid:
 		if Grid[hex]["terrain"] == "mountain":
-			var center := get_hex_pos(hex)
-			draw_texture_rect(MOUNTAIN_TEX, Rect2(center - m_size * 0.5, m_size), false)
+			var top_left := get_hex_pos(hex) - sprite_size * 0.5
+			draw_texture_rect(MOUNTAIN_TEX, Rect2(top_left, sprite_size), false)
 
-	for k in rivers:
-		var e: Dictionary = rivers[k]
-		var ca := get_hex_pos(e["a"])
-		var cb := get_hex_pos(e["b"])
-		var mid := (ca + cb) * 0.5
-		var dir := (cb - ca).normalized()
-		var perp := Vector2(-dir.y, dir.x) * (hex_size * 0.5)
-		var p1 := mid + perp
-		var p2 := mid - perp
+func _draw_rivers() -> void:
+	var river_width := RIVER_WIDTH * hex_size
+	var bridge_size := Vector2(hex_size * 1.5, hex_size * 0.8)
 
-		if e["crossing"] == "bridge":
-			draw_line(p1, p2, RIVER_COLOR, RIVER_WIDTH * hex_size)
-			var angle := (cb - ca).angle()
-			draw_set_transform(mid, angle, Vector2.ONE)
-			var bridge_size := Vector2(hex_size * 1.5, hex_size * 0.8)
+	for edge in rivers.values():
+		var pos_a := get_hex_pos(edge["a"])
+		var pos_b := get_hex_pos(edge["b"])
+		var midpoint := (pos_a + pos_b) * 0.5
+		var half_edge := (pos_b - pos_a).normalized().orthogonal() * (hex_size * 0.5)
+		var edge_start := midpoint - half_edge
+		var edge_end := midpoint + half_edge
+
+		if edge["crossing"] == "broken_bridge":
+			draw_line(edge_start, edge_end, BROKEN_BRIDGE_COLOR, 0.14 * hex_size)
+			continue
+
+		draw_line(edge_start, edge_end, RIVER_COLOR, river_width)
+		if edge["crossing"] == "bridge":
+			draw_set_transform(midpoint, (pos_b - pos_a).angle(), Vector2.ONE)
 			draw_texture_rect(BRIDGE_TEX, Rect2(-bridge_size * 0.5, bridge_size), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		elif e["crossing"] == "broken_bridge":
-			draw_line(p1, p2, BROKEN_BRIDGE_COLOR, 0.14 * hex_size)
-		else:
-			draw_line(p1, p2, RIVER_COLOR, RIVER_WIDTH * hex_size)
 
 # Removes the previous highlighted hexes the mouse went over
 func _erase_highlight(highlight_cells):
-	for i in highlight_cells:
-		select_layer.erase_cell(i)
+	for cell in highlight_cells:
+		select_layer.erase_cell(cell)
 	return []
 
 func select_cell(oddr_hex):
