@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://ch2let5b2sba1" path="res://systems/board/intent_arrows.gd" id="11_intent"]
 [ext_resource type="Script" uid="uid://cr7knibvy76dy" path="res://systems/board/territory_map.gd" id="12_control"]
 [ext_resource type="PackedScene" path="res://systems/board/fog_of_war.tscn" id="13_fow"]
+[ext_resource type="PackedScene" path="res://ui/game_over.tscn" id="14_game_over"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bbf4d"]
 texture = ExtResource("2_t3w5q")
@@ -120,6 +121,8 @@ offset_left = 846.0
 offset_top = 130.0
 offset_right = 1149.0
 offset_bottom = 398.0
+
+[node name="GameOverScreen" parent="CanvasLayer" instance=ExtResource("14_game_over")]
 
 [node name="PathLine" type="Line2D" parent="." unique_id=2011039495]
 width = 20.0

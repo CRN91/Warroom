@@ -46,6 +46,15 @@ func update_territory() -> void:
 	_absorb_pockets(ENEMY, PLAYER)
 	queue_redraw()
 
+func get_territory_percent(side: int) -> int:
+	if owners.is_empty():
+		return 0
+	var held_count := 0
+	for hex in owners:
+		if owners[hex] == side:
+			held_count += 1
+	return int(round(float(held_count) / float(owners.size()) * 100.0))
+
 func _claimed_hexes(is_allied: bool) -> Dictionary:
 	var claimed: Dictionary = {}
 	for piece in board.cities + board.units:

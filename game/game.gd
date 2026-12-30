@@ -22,6 +22,7 @@ var world_flags := {}
 @onready var fog_of_war: FogOfWar = get_node_or_null("Grid/FogOfWar")
 @onready var card_manager: CardManager = $CardManager
 @onready var card_ui: CardUI = $CanvasLayer/CardUI
+@onready var game_over_screen: GameOverScreen = $CanvasLayer/GameOverScreen
 
 # Preview line colours
 const ATTACK_COLOUR := Color(0.9, 0.1, 0.1, 0.9)
@@ -96,10 +97,15 @@ func _on_choice_made(choice: Dictionary) -> void:
 		nextweekbutton.pressed.connect(_next_week_button)
 
 func _on_capital_captured(city: City) -> void:
-	if city.is_allied:
-		print("GAME OVER: Your capital has fallen!")
-	else:
-		print("VICTORY: Enemy capital captured!")
+	var player_lost := city.is_allied
+	var headline := "Your capital has fallen." if player_lost else "The enemy capital has been captured!"
+	var cities_held := 0
+	for board_city in board.cities:
+		if is_instance_valid(board_city) and board_city.is_allied and not board_city.is_neutral:
+			cities_held += 1
+	var territory_percent := territory_map.get_territory_percent(TerritoryMap.PLAYER)
+	game_over_screen.open(player_lost, week, headline, cities_held, territory_percent)
+	get_tree().paused = true
 
 func _select_piece(piece: Node2D, hex: Vector2i):
 	attack_mode = false
@@ -216,6 +222,10 @@ func _play_selected(hex, from_hex):
 	elif dist == 1:
 		board.supply(previous_selected, selected)
 
+func _is_mouse_over_ui() -> bool:
+	var hovered := get_viewport().gui_get_hovered_control()
+	return hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE
+
 func _hovered_hex() -> Vector2i:
 	return HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
 
@@ -229,6 +239,8 @@ func _get_visible_piece(hex: Vector2i):
 	return piece
 
 func _input(event):	
+	if event is InputEventMouse and _is_mouse_over_ui():
+		return
 	if event.is_action_pressed("select"):
 		var hex := _hovered_hex()
 		
