@@ -17,9 +17,10 @@ var board: Board
 var grid
 var owners: Dictionary = {} # hex -> NEUTRAL, PLAYER or ENEMY
 
-func setup(p_board: Board, p_grid) -> void:
-	board = p_board
-	grid = p_grid
+func setup(param_board: Board, param_grid) -> void:
+	board = param_board
+	grid = param_grid
+	
 	for hex in grid.Grid:
 		if hex.y < 0:
 			owners[hex] = ENEMY
@@ -30,7 +31,7 @@ func setup(p_board: Board, p_grid) -> void:
 
 	update_territory()
 
-# Works out who holds each hex. Called once a week, after units have moved
+# Calculates who owns what territory
 func update_territory() -> void:
 	var player_claims := _claimed_hexes(true)
 	var enemy_claims := _claimed_hexes(false)

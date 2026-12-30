@@ -16,6 +16,7 @@ class_name Unit
 @export var is_allied: bool = true
 @export var supply_tier: int = 0 # Higher tiers supply lower tiers
 @export var weekly_deplete: int = 1
+@export var vision_range: int = 1
 
 var hex = null
 var tags: Array = []

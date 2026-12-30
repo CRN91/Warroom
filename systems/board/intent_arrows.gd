@@ -8,9 +8,9 @@ const ATTACK_COLOUR := Color(0.9, 0.1, 0.1, 0.9)
 var board: Board
 var grid
 
-func setup(p_board: Board, p_grid) -> void:
-	board = p_board
-	grid = p_grid
+func setup(param_board: Board, param_grid) -> void:
+	board = param_board
+	grid = param_grid
 
 func refresh() -> void:
 	queue_redraw()

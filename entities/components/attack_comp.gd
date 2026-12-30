@@ -68,13 +68,16 @@ func consume_blind_order():
 	return hex
 
 # Returns a valid locked target in range, or auto-acquires the best enemy in range
-func get_target(grid):
+func get_target(grid, fog = null):
 	if unit.is_frozen:
 		return null
 
-	# Clear dead targets, neutral cities, or cities that flipped to our side
+	# Clear dead targets, neutral cities, cities that flipped to our side, or units hidden in fog
 	if target != null and (not is_instance_valid(target) or (target is City and target.is_neutral) or unit.is_allied == target.is_allied):
 		target = null
+	if target != null and unit.is_allied and fog != null and not (target is City):
+		if target.get_hex() == null or not fog.is_hex_visible(target.get_hex()):
+			target = null
 
 	if target != null and unit.get_hex() != null and target.get_hex() != null:
 		if can_reach(target.get_hex(), grid):
@@ -84,10 +87,10 @@ func get_target(grid):
 	if unit.movement_comp and (unit.movement_comp.destination != null or unit.movement_comp.path.size() > 0):
 		return null
 
-	return _acquire_target(grid)
+	return _acquire_target(grid, fog)
 
 # Finds the highest-priority hostile piece within attack_range
-func _acquire_target(grid):
+func _acquire_target(grid, fog = null):
 	if unit.get_hex() == null:
 		return null
 
@@ -96,8 +99,11 @@ func _acquire_target(grid):
 		if not grid.Grid.has(hex) or not can_reach(hex, grid):
 			continue
 		var candidate = grid.get_piece(hex)
-		if candidate != null and not (candidate is City and candidate.is_neutral) and unit.is_allied != candidate.is_allied:
-			candidates.append(candidate)
+		if candidate == null or (candidate is City and candidate.is_neutral) or unit.is_allied == candidate.is_allied:
+			continue
+		if unit.is_allied and fog != null and not (candidate is City) and not fog.is_hex_visible(hex):
+			continue
+		candidates.append(candidate)
 
 	if candidates.is_empty():
 		return null

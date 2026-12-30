@@ -19,6 +19,7 @@ var world_flags := {}
 @onready var path_line = $PathLine
 @onready var intent_arrows: IntentArrows = $IntentArrows
 @onready var territory_map: TerritoryMap = $Grid/TerritoryMap
+@onready var fog_of_war: FogOfWar = get_node_or_null("Grid/FogOfWar")
 @onready var card_manager: CardManager = $CardManager
 @onready var card_ui: CardUI = $CanvasLayer/CardUI
 
@@ -38,7 +39,7 @@ var preview_hex = null # Hex the path preview was last drawn to
 func _ready():
 	panel.hide()
 	
-	board.setup(grid)
+	board.setup(grid, fog_of_war)
 	board.generate_capitals()
 	board.capital_captured.connect(_on_capital_captured)
 	
@@ -55,6 +56,8 @@ func _ready():
 	territory_map.setup(board, grid)
 	grid.place_bridges(city_hexes, territory_map.owners, 2)
 	grid.generate_mountains(capital_hexes, city_hexes, occupied)
+	if fog_of_war:
+		fog_of_war.setup(board, grid)
 	intent_arrows.setup(board, grid)
 	
 	nextweekbutton.pressed.connect(self._next_week_button)
@@ -78,12 +81,16 @@ func _draw_card() -> void:
 	else:
 		card_ui.hide()
 	# After the card, because its actions can add or remove units
+	if fog_of_war:
+		fog_of_war.update_fog()
 	intent_arrows.refresh()
 
 func _on_choice_made(choice: Dictionary) -> void:
 	var outcome_text := card_manager.resolve(choice)
 	if outcome_text != "":
 		card_ui.show_outcome(outcome_text)
+	if fog_of_war:
+		fog_of_war.update_fog()
 	intent_arrows.refresh()
 	if not nextweekbutton.pressed.is_connected(_next_week_button):
 		nextweekbutton.pressed.connect(_next_week_button)
@@ -212,13 +219,22 @@ func _play_selected(hex, from_hex):
 func _hovered_hex() -> Vector2i:
 	return HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
 
+# Returns the piece on hex, hiding enemy units that are currently in fog
+func _get_visible_piece(hex: Vector2i):
+	var piece = grid.get_piece(hex)
+	if piece == null or piece.is_allied or piece is City:
+		return piece
+	if fog_of_war != null and not fog_of_war.is_hex_visible(hex):
+		return null
+	return piece
+
 func _input(event):	
 	if event.is_action_pressed("select"):
 		var hex := _hovered_hex()
 		
 		# Checks the hex exists
 		if grid.Grid.has(hex):
-			var selected = grid.get_piece(hex)
+			var selected = _get_visible_piece(hex)
 
 			# Clicking the already selected unit cancels its orders
 			if hex_to_move != null and hex == hex_to_move:
@@ -281,7 +297,7 @@ func _input(event):
 			attack_mode = false
 			_update_path_preview(hover_hex)
 		else:
-			var hovered_piece = grid.get_piece(hover_hex)
+			var hovered_piece = _get_visible_piece(hover_hex)
 			# Selecting another piece 
 			if hovered_piece and hover_hex != hex_to_move:
 				_select_piece(hovered_piece, hover_hex)
@@ -357,7 +373,8 @@ func _clock_increment():
 
 func _show_stats(piece):
 	lbl_name.text = piece.unit_name if piece.unit_name != "" else str(piece.name)
-	if piece.is_allied:
+	var show_details: bool = piece.is_allied and not (piece is City and piece.is_neutral)
+	if show_details:
 		lbl_res.text = "Resources: %d / %d" % [piece.get_resources(), piece.get_max_resources()]
 		lbl_act.text = "Spent: %s" % str(piece.is_frozen)
 		lbl_res.show()

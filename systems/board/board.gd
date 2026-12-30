@@ -21,14 +21,16 @@ const DEFAULT_UNIT_NAMES := ["Adam", "Baker", "Charlie", "David", "Edward", "Fra
 
 # Board state
 var grid
+var fog_of_war
 var cities = []
 var units = []
 var player_capital: City
 var enemy_capital: City
 var _next_name_index: int = 0
 
-func setup(board_grid) -> void:
+func setup(board_grid, board_fog = null) -> void:
 	grid = board_grid
+	fog_of_war = board_fog
 
 # Spawns each side's capital city
 func generate_capitals() -> void:
@@ -357,7 +359,7 @@ func resolve_all_combat() -> void:
 			var victim = grid.get_piece(fire_hex)
 			shots.append({ "attacker": unit, "target": victim })
 		else:
-			var target = unit.attack_comp.get_target(grid)
+			var target = unit.attack_comp.get_target(grid, fog_of_war)
 			if target != null:
 				shots.append({ "attacker": unit, "target": target })
 

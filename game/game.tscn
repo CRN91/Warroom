@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://h12slhsyglac" path="res://systems/ai/enemy_ai.gd" id="10_j8tme"]
 [ext_resource type="Script" uid="uid://ch2let5b2sba1" path="res://systems/board/intent_arrows.gd" id="11_intent"]
 [ext_resource type="Script" uid="uid://cr7knibvy76dy" path="res://systems/board/territory_map.gd" id="12_control"]
+[ext_resource type="PackedScene" path="res://systems/board/fog_of_war.tscn" id="13_fow"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bbf4d"]
 texture = ExtResource("2_t3w5q")
@@ -68,6 +69,8 @@ tile_set = SubResource("TileSet_r8nud")
 show_behind_parent = true
 material = SubResource("CanvasItemMaterial_control")
 script = ExtResource("12_control")
+
+[node name="FogOfWar" parent="Grid" unique_id=1287019931 instance=ExtResource("13_fow")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1228484869]
 position = Vector2(1850, 980)
