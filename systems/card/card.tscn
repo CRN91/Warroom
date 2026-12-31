@@ -1,16 +1,16 @@
 [gd_scene format=3 uid="uid://c1ftkj5wviygk"]
 
-[ext_resource type="Script" uid="uid://dxnkhaem08p5g" path="res://systems/card/card.gd" id="1_tnk7f"]
+[ext_resource type="Script" uid="uid://cnucb4jy8joli" path="res://systems/card/card.gd" id="1_tnk7f"]
 
 [node name="Panel" type="Panel" unique_id=1997218907]
-offset_right = 124.0
-offset_bottom = 124.0
+offset_right = 434.0
+offset_bottom = 424.0
 script = ExtResource("1_tnk7f")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=537514319]
 layout_mode = 0
-offset_right = 315.0
-offset_bottom = 123.0
+offset_right = 432.0
+offset_bottom = 422.0
 
 [node name="type" type="Label" parent="VBoxContainer" unique_id=171293562]
 layout_mode = 2

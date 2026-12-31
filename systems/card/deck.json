@@ -1,313 +1,174 @@
 {
   "sets": {
-	"Mandatory": {
-	  "cards": [
-		{
-		  "id": "tutorial_intel",
-		  "week": 0,
-		  "type": "intel",
-		  "text": "Reports of troops amassing on the northern border.",
-		  "actions": [
-			{
-			  "type": "spawn",
-			  "unit": "infantry",
-			  "team": 1,
-			  "near": "player_capital"
-			},
-			{
-			  "type": "spawn",
-			  "unit": "logistics",
-			  "team": 1,
-			  "near": "player_capital"
-			}
-		  ]
-		},
-		{
-		  "id": "tutorial_event",
-		  "week": 1,
-		  "type": "event",
-		  "text": "Rhineland has declared war and troops have crossed into our territory."
-		},
-		{
-		  "id": "tutorial_decision",
-		  "week": 2,
-		  "type": "decision",
-		  "text": "An extra division can be mobilised, which type?",
-		  "choices": [
-			{
-			  "label": "Infantry Division",
-			  "actions": [
-				{
-				  "type": "spawn",
-				  "unit": "infantry",
-				  "team": 1,
-				  "near": "player_capital"
-				}
-			  ],
-			  "flags": ["testing", "123"]
-			},
-			{
-			  "label": "Logistics Division",
-			  "actions": [
-				{
-				  "type": "spawn",
-				  "unit": "logistics",
-				  "team": 1,
-				  "near": "player_capital"
-				}
-			  ]
-			},
-			{
-			  "label": "Artillery Division",
-			  "actions": [
-				{
-				  "type": "spawn",
-				  "unit": "artillery",
-				  "team": 1,
-				  "near": "player_capital"
-				}
-			  ]
-			}
-		  ],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "coalition_intel",
-		  "week": 6,
-		  "type": "intel",
-		  "text": "Rhineland's allies are amassing their armies to aid their ally, you have less than a year.",
-		  "actions": [],
-		  "flags": ["chicken"],
-		  "requires": []
-		},
-		{
-		  "id": "coalition_event",
-		  "week": 52,
-		  "type": "event",
-		  "text": "The coalition has arrived.",
-		  "actions": [
-			{
-			  "type": "spawn",
-			  "unit": "infantry",
-			  "team": 3,
-			  "near": "enemy_capital"
-			},
-			{
-			  "type": "spawn",
-			  "unit": "logistics",
-			  "team": 3,
-			  "near": "enemy_capital"
-			},
-			{
-			  "type": "spawn",
-			  "unit": "artillery",
-			  "team": 3,
-			  "near": "enemy_capital"
-			}
-		  ],
-		  "flags": ["coalition_arrived"],
-		  "requires": []
-		}
-	  ]
-	},
-	"set2": {
-	  "cards": [
-		{
-		  "id": "intel_unit_test",
-		  "type": "intel",
-		  "base_weight": 10,
-		  "target_unit": {
-			"team": 1
-		  },
-		  "text": "Week {week} dispatch: {unit} has been in the field for {weeks} weeks ({resources} supplies). {commander} reports {he} has {his} troops ready.",
-		  "actions": [
-			{
-			  "type": "tag",
-			  "tag": "inspected"
-			}
-		  ],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "event_near_enemy_city_test",
-		  "type": "event",
-		  "base_weight": 100,
-		  "target_unit": {
-			"team": 1,
-			"near_piece": ["enemy_city"]
-		  },
-		  "text": "{unit} has reached the outskirts of an enemy city! {commander} is scouting the defences.",
-		  "actions": [],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "event_near_enemy_unit_test",
-		  "type": "event",
-		  "base_weight": 100,
-		  "target_unit": {
-			"team": 1,
-			"near_piece": ["enemy_unit"]
-		  },
-		  "text": "{unit} made contact with enemy troops! {commander} says {his} men are trading fire.",
-		  "actions": [],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "event_001",
-		  "type": "event",
-		  "base_weight": 1,
-		  "text": "You have some chicken.",
-		  "actions": [],
-		  "flags": [],
-		  "requires": ["chicken"]
-		},
-		{
-		  "id": "event_005",
-		  "type": "event",
-		  "base_weight": 1,
-		  "text": "You have some old chicken.",
-		  "actions": [],
-		  "flags": [],
-		  "requires": ["chicken:6"]
-		}
-	  ]
-	},
-	"set3": {
-	  "cards": [
-		{
-		  "id": "decision_001",
-		  "type": "decision",
-		  "base_weight": 1,
-		  "text": "Spawn units",
-		  "choices": [
-			{
-			  "label": "Choice A",
-			  "actions": [
-				{
-				  "type": "spawn",
-				  "unit": "infantry",
-				  "team": 1,
-				  "near": "player_capital"
-				}
-			  ]
-			},
-			{
-			  "label": "Choice B",
-			  "actions": [
-				{
-				  "type": "spawn",
-				  "unit": "logistics",
-				  "team": 2,
-				  "near": "enemy_capital"
-				}
-			  ]
-			}
-		  ],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "decision_003",
-		  "type": "decision",
-		  "base_weight": 1,
-		  "text": "you have no chicken (3 choices)",
-		  "choices": [
-			{
-			  "label": "Choice 1",
-			  "actions": []
-			},
-			{
-			  "label": "Choice 2",
-			  "actions": []
-			},
-			{
-			  "label": "Choice 3",
-			  "actions": []
-			}
-		  ],
-		  "flags": [],
-		  "requires": ["!chicken"]
-		},
-		{
-		  "id": "decision_004",
-		  "type": "decision",
-		  "base_weight": 1,
-		  "text": "temp (4 choices)",
-		  "choices": [
-			{
-			  "label": "Choice 1",
-			  "actions": []
-			},
-			{
-			  "label": "Choice 2",
-			  "actions": []
-			},
-			{
-			  "label": "Choice 3",
-			  "actions": []
-			},
-			{
-			  "label": "Choice 4",
-			  "actions": []
-			}
-		  ],
-		  "flags": [],
-		  "requires": []
-		}
-	  ]
-	},
-	"set4": {
-	  "cards": [
-		{
-		  "id": "event_002",
-		  "type": "event",
-		  "base_weight": 1,
-		  "text": "temp",
-		  "actions": [],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "event_003",
-		  "type": "event",
-		  "base_weight": 1,
-		  "text": "temp",
-		  "actions": [],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "event_004",
-		  "type": "event",
-		  "base_weight": 1,
-		  "text": "temp",
-		  "actions": [],
-		  "flags": [],
-		  "requires": []
-		},
-		{
-		  "id": "decision_002",
-		  "type": "decision",
-		  "base_weight": 1,
-		  "text": "temp",
-		  "choices": [
-			{
-			  "label": "Choice A",
-			  "actions": []
-			},
-			{
-			  "label": "Choice B",
-			  "actions": []
-			}
-		  ],
-		  "flags": [],
-		  "requires": []
-		}
-	  ]
-	}
+    "Mandatory": {
+      "cards": [
+        {
+          "id": "tutorial_intel",
+          "week": 0,
+          "type": "intel",
+          "text": "Urgent Field Report\n\nRhineland logistic operations have been moving large volumes of men and material to our northern border under pretense of a training exercise. They have mobilised three divisions, no offensive action has been taken.",
+          "actions": [
+            {
+              "type": "spawn",
+              "unit": "infantry",
+              "team": 1,
+              "near": "player_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "logistics",
+              "team": 1,
+              "near": "player_capital"
+            }
+          ]
+        },
+        {
+          "id": "tutorial_event",
+          "week": 1,
+          "type": "event",
+          "text": "Rhineland's parliment has unamiously voted to annex territory south of the river Seine and has charged the military with enforcing this law. Rhineland's troops have crossed into our territory."
+        },
+        {
+          "id": "tutorial_decision",
+          "week": 2,
+          "type": "decision",
+          "text": "Men and material from the Reserves are able to form a single extra division. Where shall these resources be diverted to?",
+          "choices": [
+            {
+              "label": "Infantry Division",
+              "actions": [
+                {
+                  "type": "spawn",
+                  "unit": "infantry",
+                  "team": 1,
+                  "near": "player_capital"
+                }
+              ]
+            },
+            {
+              "label": "Logistics Division",
+              "actions": [
+                {
+                  "type": "spawn",
+                  "unit": "logistics",
+                  "team": 1,
+                  "near": "player_capital"
+                }
+              ]
+            },
+            {
+              "label": "Artillery Division",
+              "actions": [
+                {
+                  "type": "spawn",
+                  "unit": "artillery",
+                  "team": 1,
+                  "near": "player_capital"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coalition_intel",
+          "week": 6,
+          "type": "intel",
+          "text": "The Coalition sends a formal condemnation of the fighting and ordering a cessation for peace talks. They recognise Rhineland's claim to our land and are threatening a joint intervention if the hostilities continue.\n\nOur military analysts estimate 45 weeks until their forces are mobilised and arrive in Rhineland.",
+          "flags": [
+            "chicken"
+          ]
+        },
+        {
+          "id": "coalition_event",
+          "week": 52,
+          "type": "event",
+          "text": "The Coalition has arrived with a large army consisting of multiple divisions in aide of Rhineland. This amounts to their entire force, defeating them here will end the war.",
+          "actions": [
+            {
+              "type": "spawn",
+              "unit": "infantry",
+              "team": 3,
+              "near": "enemy_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "logistics",
+              "team": 3,
+              "near": "enemy_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "artillery",
+              "team": 3,
+              "near": "enemy_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "infantry",
+              "team": 3,
+              "near": "enemy_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "artillery",
+              "team": 3,
+              "near": "enemy_capital"
+            },
+            {
+              "type": "spawn",
+              "unit": "logistics",
+              "team": 3,
+              "near": "enemy_capital"
+            }
+          ],
+          "flags": [
+            "coalition_arrived"
+          ]
+        }
+      ]
+    },
+    "Literal": {
+      "cards": [
+        {
+          "id": "intel_unit_test",
+          "type": "intel",
+          "base_weight": 10,
+          "target_unit": {
+            "team": 1
+          },
+          "text": "{unit} has been deployed for {week} weeks",
+          "actions": [
+            {
+              "type": "tag",
+              "tag": "inspected"
+            }
+          ]
+        },
+        {
+          "id": "event_near_enemy_city_test",
+          "type": "event",
+          "base_weight": 100,
+          "target_unit": {
+            "team": 1,
+            "near_piece": [
+              "enemy_city"
+            ]
+          },
+          "text": "{unit} has reached the outskirts of an enemy city! {commander} is scouting the defences."
+        },
+        {
+          "id": "event_near_enemy_unit_test",
+          "type": "event",
+          "base_weight": 100,
+          "target_unit": {
+            "team": 1,
+            "near_piece": [
+              "enemy_unit"
+            ]
+          },
+          "text": "{unit} made contact with enemy troops! {commander} says {his} men are trading fire."
+        }
+      ]
+    }
   }
 }

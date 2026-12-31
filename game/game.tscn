@@ -117,12 +117,12 @@ grow_vertical = 0
 text = "WEEK 0"
 
 [node name="CardUI" parent="CanvasLayer" unique_id=1997218907 instance=ExtResource("7_gee14")]
-offset_left = 846.0
-offset_top = 130.0
-offset_right = 1149.0
-offset_bottom = 398.0
+offset_left = 694.0
+offset_top = 47.0
+offset_right = 1151.0
+offset_bottom = 553.0
 
-[node name="GameOverScreen" parent="CanvasLayer" instance=ExtResource("14_game_over")]
+[node name="GameOverScreen" parent="CanvasLayer" unique_id=677733131 instance=ExtResource("14_game_over")]
 
 [node name="PathLine" type="Line2D" parent="." unique_id=2011039495]
 width = 20.0
