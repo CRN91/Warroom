@@ -348,6 +348,21 @@ func _die(dead_piece) -> void:
 
 # Resolves all combat simultaneously
 func resolve_all_combat() -> void:
+	# If a hostile unit blocks a moving combatant's next step, stop and fight instead of stalling
+	for unit in units:
+		if not is_instance_valid(unit) or not unit.is_combatant or not unit.can_move() or unit.attack_comp == null:
+			continue
+		if unit.attack_comp.has_blind_order() or unit.attack_comp.target != null:
+			continue
+		var next_hex = unit.movement_comp.get_next_step(grid, units)
+		if next_hex == null:
+			continue
+		var blocker = grid.get_piece(next_hex)
+		if blocker != null and blocker.is_allied != unit.is_allied and not (blocker is City and blocker.is_neutral):
+			if unit.can_attack_hex(next_hex, grid):
+				unit.movement_comp.clear_movement()
+				unit.set_attack_target(blocker)
+
 	var shots = []   # [{ "attacker": unit, "target": piece }]
 
 	# Get all attack targets
@@ -477,6 +492,9 @@ func resolve_all_movement() -> void:
 
 			# Blocked by an enemy unit
 			elif occupant.is_allied != unit.is_allied:
+				unit.movement_comp.clear_movement()
+				if unit.is_combatant and unit.can_attack_hex(target, grid):
+					unit.set_attack_target(occupant)
 				wants.erase(unit)
 
 # Tie-breaker, highest resource units move first

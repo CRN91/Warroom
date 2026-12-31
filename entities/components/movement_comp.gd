@@ -69,11 +69,13 @@ func get_next_step(grid, board_units: Array = []):
 	var astar_path = _route_to_destination(grid, board_units)
 	return astar_path[1] if astar_path.size() > 1 else null
 
-# Auto mode helper: routes around idle units while letting convoys follow moving units
+# Auto mode helper: routes around idle allies while letting convoys follow moving allies
 func _route_to_destination(grid, board_units: Array = []) -> Array[Vector2i]:
 	var idle_units: Array = []
 	for unit in board_units:
 		if not is_instance_valid(unit) or unit == piece or not unit.can_move():
+			continue
+		if unit.is_allied != piece.is_allied:
 			continue
 		var unit_hex = unit.get_hex()
 		if unit_hex == null or unit_hex == destination:
