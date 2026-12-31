@@ -31,10 +31,13 @@ const MANUAL_COLOUR := Color(0.9, 0.58, 0.16)
 const AUTO_COLOUR := Color(0.27, 0.93, 0.0)
 
 # Game logic
+const STICK_REPEAT_DELAY := 0.18
+const MENU_STICK_REPEAT_DELAY := 0.26
 var week: int = 0
 var hex_to_move
 var attack_mode: bool = false
 var preview_hex = null # Hex the path preview was last drawn to
+var stick_cooldown: float = 0.0
 @onready var enemy_ai: EnemyAI = $EnemyAI
 
 func _ready():
@@ -222,12 +225,66 @@ func _play_selected(hex, from_hex):
 	elif dist == 1:
 		board.supply(previous_selected, selected)
 
+func _process(delta: float) -> void:
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if stick.length() < 0.35:
+		stick_cooldown = 0.0
+		return
+
+	if stick_cooldown > 0.0:
+		stick_cooldown -= delta
+		return
+
+	if stick.length() < 0.5:
+		return
+
+	grid.using_controller = true
+
+	if card_ui.has_pending_decision():
+		if stick.y < -0.5:
+			card_ui.move_choice_hover(-1)
+			stick_cooldown = MENU_STICK_REPEAT_DELAY
+		elif stick.y > 0.5:
+			card_ui.move_choice_hover(1)
+			stick_cooldown = MENU_STICK_REPEAT_DELAY
+	elif grid.step_cursor(stick):
+		stick_cooldown = STICK_REPEAT_DELAY
+		if hex_to_move != null:
+			_update_path_preview(grid.cursor_hex)
+
+func _get_player_divisions() -> Array:
+	var divisions: Array = []
+	for unit in board.units:
+		if is_instance_valid(unit) and unit.is_allied and unit.can_move() and unit.get_hex() != null:
+			divisions.append(unit)
+	return divisions
+
+func _cycle_unit(delta: int) -> void:
+	var divisions := _get_player_divisions()
+	if divisions.is_empty():
+		return
+	var current_index := -1
+	if hex_to_move != null:
+		var current_piece = grid.get_piece(hex_to_move)
+		current_index = divisions.find(current_piece)
+	var next_index := wrapi(current_index + delta, 0, divisions.size())
+	var next_unit = divisions[next_index]
+	grid.cursor_hex = next_unit.get_hex()
+	_select_piece(next_unit, next_unit.get_hex())
+
+func _select_division_slot(slot_index: int) -> void:
+	var divisions := _get_player_divisions()
+	if slot_index >= 0 and slot_index < divisions.size():
+		var chosen = divisions[slot_index]
+		grid.cursor_hex = chosen.get_hex()
+		_select_piece(chosen, chosen.get_hex())
+
 func _is_mouse_over_ui() -> bool:
 	var hovered := get_viewport().gui_get_hovered_control()
 	return hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE
 
 func _hovered_hex() -> Vector2i:
-	return HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
+	return grid.cursor_hex
 
 # Returns the piece on hex, hiding enemy units that are currently in fog
 func _get_visible_piece(hex: Vector2i):
@@ -238,9 +295,51 @@ func _get_visible_piece(hex: Vector2i):
 		return null
 	return piece
 
-func _input(event):	
+func _input(event):
+	if event is InputEventMouseMotion:
+		grid.using_controller = false
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		grid.using_controller = true
+
+	# Decision card shortcuts (1-5 on PC, D-pad/stick + A/Cross on controller)
+	if card_ui.has_pending_decision():
+		for choice_index in range(5):
+			if event.is_action_pressed("choice_%d" % (choice_index + 1)):
+				card_ui.select_choice(choice_index)
+				get_viewport().set_input_as_handled()
+				return
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
+			get_viewport().set_input_as_handled()
+			# Thumbstick vertical movement is handled in _process() with a cooldown
+			if not (event is InputEventJoypadMotion):
+				card_ui.move_choice_hover(-1 if event.is_action_pressed("ui_up") else 1)
+			return
+		if event is InputEventJoypadButton and event.is_action_pressed("select"):
+			card_ui.confirm_hovered_choice()
+			get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventMouse and _is_mouse_over_ui():
 		return
+
+	if event.is_action_pressed("prev_unit"):
+		_cycle_unit(-1)
+		return
+	elif event.is_action_pressed("next_unit"):
+		_cycle_unit(1)
+		return
+	elif event.is_action_pressed("attack_mode") and hex_to_move != null:
+		var active_piece = grid.get_piece(hex_to_move)
+		if active_piece and active_piece.is_combatant:
+			attack_mode = not attack_mode
+			_update_path_preview(_hovered_hex())
+		return
+	elif event.is_action_pressed("end_turn"):
+		if nextweekbutton.pressed.is_connected(_next_week_button):
+			_next_week_button()
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("select"):
 		var hex := _hovered_hex()
 		
@@ -323,18 +422,13 @@ func _input(event):
 				_update_path_preview(_hovered_hex())
 			else:
 				_deselect_piece()
-		# Key 1 toggles Attack Mode for a selected combatant
-		elif event.pressed and event.keycode == KEY_1 and hex_to_move != null:
-			var active_piece = grid.get_piece(hex_to_move)
-			if active_piece and active_piece.is_combatant:
-				attack_mode = not attack_mode
-				_update_path_preview(_hovered_hex())
-		elif event.pressed and event.keycode == KEY_ESCAPE:
-			_deselect_piece()
+		# Keys 1-9 select individual allied divisions when no decision is pending
+		elif event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_9:
+			_select_division_slot(event.keycode - KEY_1)
 		
 	elif event is InputEventMouseMotion:
 		if hex_to_move != null:
-			var target_hex := _hovered_hex()
+			var target_hex = HexUtils.utils.oddr_to_axial(grid.local_to_map(get_global_mouse_position()))
 			if target_hex != preview_hex:
 				_update_path_preview(target_hex)
 

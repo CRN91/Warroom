@@ -20,6 +20,8 @@ var hex_size: float = 32.0
 var highlights = []
 var selected
 var last_hover_hex = null
+var cursor_hex: Vector2i = Vector2i.ZERO
+var using_controller: bool = false
 # A*
 var astar = AStar2D.new()
 var hex_to_id = {}
@@ -429,17 +431,39 @@ func deselect():
 		select_layer.erase_cell(selected)
 		selected = null
 
-func _process(_delta):
-	# Inbuilt functions use oddr coords
-	var hex = HexUtils.utils.oddr_to_axial(local_to_map(get_global_mouse_position()))
+# Moves the cursor to an adjacent hex best matching thumbstick direction
+func step_cursor(direction: Vector2) -> bool:
+	if direction.length() < 0.5:
+		return false
+	var target_dir := direction.normalized()
+	var origin_pos := get_hex_pos(cursor_hex)
+	var best_hex := cursor_hex
+	var best_dot := -1.0
 
-	if hex != last_hover_hex:
-		last_hover_hex = hex
+	for neighbour in HexUtils.utils.axial_neighbours(cursor_hex):
+		var step_dot := (get_hex_pos(neighbour) - origin_pos).normalized().dot(target_dir)
+		if step_dot > best_dot:
+			best_dot = step_dot
+			best_hex = neighbour
+
+	if not Grid.has(best_hex) or best_hex == cursor_hex:
+		return false
+	cursor_hex = best_hex
+	return true
+
+func _process(_delta):
+	if not using_controller:
+		var mouse_hex = HexUtils.utils.oddr_to_axial(local_to_map(get_global_mouse_position()))
+		if Grid.has(mouse_hex):
+			cursor_hex = mouse_hex
+
+	if cursor_hex != last_hover_hex:
+		last_hover_hex = cursor_hex
 		# Deletes the previous highlights
 		highlights = _erase_highlight(highlights)
 		# Sets a hex to be highlighted
-		if Grid.has(hex):
-			var oddr_hex = HexUtils.utils.axial_to_oddr(hex)
+		if Grid.has(cursor_hex):
+			var oddr_hex = HexUtils.utils.axial_to_oddr(cursor_hex)
 			select_layer.set_cell(oddr_hex, 1, Vector2i(0,0), 0)
 			highlights.append(oddr_hex)
 
