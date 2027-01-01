@@ -252,6 +252,8 @@ func _resolve_actions(actions: Array) -> void:
 						board.modify_unit(target, action)
 				"modify_hex":
 					board.modify_hex(action, active_unit)
+				"intel_marker":
+					board.place_intel_marker(action)
 				_:
 					push_error("CardManager: unknown action '%s'" % action.get("type", ""))
 

@@ -293,6 +293,48 @@ func modify_hex(action: Dictionary, anchor_unit = null):
 		grid.remove_hex_tag(target_hex, str(action["remove_tag"]))
 	return target_hex
 
+# Places a translucent intel ghost on a fogged hex (real hidden enemy, fuzzy nearby hex, or fake decoy)
+func place_intel_marker(action: Dictionary) -> bool:
+	if fog_of_war == null:
+		return false
+
+	var wanted_type: String = str(action.get("unit_type", ""))
+	var turns: int = int(action.get("turns", FogOfWar.GHOST_START_TURNS))
+
+	if bool(action.get("fake", false)):
+		var fake_hex = _resolve_target_hex(action)
+		if fake_hex != null and not fog_of_war.is_hex_visible(fake_hex):
+			return fog_of_war.add_intel_ghost(fake_hex, wanted_type if wanted_type != "" else "infantry", turns)
+		var fogged_hexes: Array = grid.Grid.keys().filter(func(hex): return grid.is_passable(hex) and not fog_of_war.is_hex_visible(hex))
+		if fogged_hexes.is_empty():
+			return false
+		return fog_of_war.add_intel_ghost(fogged_hexes.pick_random(), wanted_type if wanted_type != "" else "infantry", turns)
+
+	var hidden_enemies: Array = []
+	for unit in units:
+		if not is_instance_valid(unit) or unit.is_allied or unit.get_hex() == null:
+			continue
+		if fog_of_war.is_hex_visible(unit.get_hex()):
+			continue
+		if wanted_type != "" and unit.get_unit_type() != wanted_type:
+			continue
+		hidden_enemies.append(unit)
+
+	if hidden_enemies.is_empty():
+		return false
+
+	var chosen = hidden_enemies.pick_random()
+	var inaccuracy: int = int(action.get("inaccuracy", 0))
+	var marker_hex: Vector2i = chosen.get_hex()
+	if inaccuracy > 0:
+		var nearby: Array = [marker_hex]
+		for candidate in HexUtils.utils.axial_radius(marker_hex, inaccuracy):
+			if grid.Grid.has(candidate) and grid.is_passable(candidate) and not fog_of_war.is_hex_visible(candidate):
+				nearby.append(candidate)
+		marker_hex = nearby.pick_random()
+
+	return fog_of_war.add_intel_ghost(marker_hex, chosen.get_unit_type(), turns)
+
 func _resolve_target_hex(action: Dictionary, anchor_unit = null):
 	var exact: bool = bool(action.get("exact", false))
 

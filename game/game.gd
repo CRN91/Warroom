@@ -470,6 +470,8 @@ func _clock_increment():
 	board.unfreeze_all()
 	
 	territory_map.update_territory()
+	if fog_of_war:
+		fog_of_war.decay_ghosts()
 
 	# Plan enemy's moves
 	enemy_ai.take_turn()

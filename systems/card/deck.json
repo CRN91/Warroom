@@ -167,6 +167,44 @@
             ]
           },
           "text": "{unit} made contact with enemy troops! {commander} says {his} men are trading fire."
+        },
+        {
+          "id": "intel_exact_sighting_dummy",
+          "type": "intel",
+          "base_weight": 50,
+          "text": "Recon Flight Report\n\nAerial photographs confirmed an enemy division's exact position behind the lines. Marked on the war table.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "inaccuracy": 0
+            }
+          ]
+        },
+        {
+          "id": "intel_fuzzy_sighting_dummy",
+          "type": "intel",
+          "base_weight": 50,
+          "text": "Radio Intercept\n\nListening posts triangulated enemy transmissions in the sector — approximate position marked on the map.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "inaccuracy": 1
+            }
+          ]
+        },
+        {
+          "id": "intel_false_report_dummy",
+          "type": "intel",
+          "base_weight": 30,
+          "text": "Unverified Informant\n\nA local informant claims enemy artillery is staging near their capital. Marked as unconfirmed.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "fake": true,
+              "unit_type": "artillery",
+              "near": "enemy_capital"
+            }
+          ]
         }
       ]
     }
