@@ -260,6 +260,12 @@ func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> boo
 
 	return true
 
+# Deducts a card choice cost from the player's capital without neutralising it
+func pay_cost(cost: int) -> void:
+	if cost <= 0 or not is_instance_valid(player_capital):
+		return
+	player_capital.resource_comp.resources = maxi(0, player_capital.get_resources() - cost)
+
 # Card based kill or deplete unit resources
 func modify_unit(unit, action: Dictionary) -> void:
 	if not is_instance_valid(unit):

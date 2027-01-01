@@ -205,9 +205,11 @@ func _get_unit_stat(unit, stat_name: String):
 	push_error("CardManager: unknown unit stat '%s'" % stat_name)
 	return null
 
-# Resolves actions, flags, and optional branching outcomes for a card or choice
+# Resolves cost, actions, flags, and optional branching outcomes for a card or choice
 # Returns formatted follow-up text if a matching outcome includes "text"
 func resolve(options: Dictionary) -> String:
+	if options.has("cost"):
+		board.pay_cost(int(options["cost"]))
 	if options.has("actions"):
 		_resolve_actions(options["actions"])
 	if options.has("flags"):

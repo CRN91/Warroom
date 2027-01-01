@@ -76,7 +76,10 @@ func _ready():
 func _draw_card() -> void:
 	var card = card_manager.next(week)
 	if not card.is_empty():
-		card_ui.display_card(card)
+		var capital_resources := 0
+		if is_instance_valid(board.player_capital) and not board.player_capital.is_neutral:
+			capital_resources = board.player_capital.get_resources()
+		card_ui.display_card(card, capital_resources)
 		var outcome_text := card_manager.resolve(card)
 		if outcome_text != "":
 			card_ui.append_text(outcome_text)

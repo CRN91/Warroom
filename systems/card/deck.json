@@ -207,6 +207,79 @@
           ]
         }
       ]
+    },
+    "Weather": {
+      "cards": [
+        {
+          "id": "event_mud",
+          "type": "event",
+          "base_weight": 1,
+          "requires": [
+            "raining"
+          ],
+          "text": "A week long downpour has turned the roads into an impassable quagmire. It is unlikely units in the affected regions will be able to traverse the sodden conditions."
+        },
+        {
+          "id": "event_snow",
+          "type": "event",
+          "base_weight": 1,
+          "requires": [
+            "snowing"
+          ],
+          "text": "A blizzard has smothered the land, casting a thick white mist completely removing any visability. All sources of water have frozen over, crossing over them although possible, will be precarious."
+        }
+      ]
+    },
+    "Bureau of Intelligence": {
+      "cards": [
+        {
+          "id": "decision_create_boi",
+          "type": "decision",
+          "base_weight": 1,
+          "text": "A curt and prompt man in a full suit enters the room. He is a civil servant and with a dry expression, he offers his gratitude for your work. The man proposes a solution to our intel gathering operations; with the right resources and man power he can exponentially increase the quality and quantity of our intel.",
+          "choices": [
+            {
+              "label": "Inaugurate the Bureau of Intelligence",
+              "cost": 1000,
+              "flags": [
+                "BOI"
+              ]
+            },
+            {
+              "label": "Decline the man's offer"
+            }
+          ]
+        }
+      ]
+    },
+    "Aviation Control": {
+      "cards": [
+        {
+          "id": "decision_create_cac",
+          "type": "decision",
+          "base_weight": 1,
+          "text": "A loud and jovious young lady enters your room in oil splattered overalls and excitedly offers her hand in greeting. She speaks of a new invention that can take humanity to the skies and proposes that, with a substantial investement, herself and her engineers can modify and improve them to aid in the triumphant victory of Savillia!",
+          "choices": [
+            {
+              "label": "Inaugurate the Centre of Aviation Control ",
+              "cost": 1000,
+              "actions": [
+                {
+                  "type": "modify_unit",
+                  "target": "player_capital",
+                  "resources": 1000
+                }
+              ],
+              "flags": [
+                "CAC"
+              ]
+            },
+            {
+              "label": "Decline the lady's offer"
+            }
+          ]
+        }
+      ]
     }
   }
 }
