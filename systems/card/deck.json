@@ -6,7 +6,7 @@
           "id": "tutorial_intel",
           "week": 0,
           "type": "intel",
-          "text": "Urgent Field Report\n\nRhineland logistic operations have been moving large volumes of men and material to our northern border under pretense of a training exercise. They have mobilised three divisions, no offensive action has been taken.",
+          "text": "Urgent Field Report\n\nRhineland logistic operations have been moving large volumes of men and material to our northern border under pretence of a training exercise. They have mobilised three divisions, no offensive action has been taken.",
           "actions": [
             {
               "type": "spawn",
@@ -26,7 +26,7 @@
           "id": "tutorial_event",
           "week": 1,
           "type": "event",
-          "text": "Rhineland's parliment has unamiously voted to annex territory south of the river Seine and has charged the military with enforcing this law. Rhineland's troops have crossed into our territory."
+          "text": "Rhineland's parliament has unanimously voted to annex territory south of the river Seine and has charged the military with enforcing this law. Rhineland's troops have crossed into our territory."
         },
         {
           "id": "tutorial_decision",
@@ -82,7 +82,7 @@
           "id": "coalition_event",
           "week": 52,
           "type": "event",
-          "text": "The Coalition has arrived with a large army consisting of multiple divisions in aide of Rhineland. This amounts to their entire force, defeating them here will end the war.",
+          "text": "The Coalition has arrived with a large army consisting of multiple divisions in aid of Rhineland. This amounts to their entire force, defeating them here will end the war.",
           "actions": [
             {
               "type": "spawn",
@@ -133,14 +133,17 @@
           "id": "intel_unit_test",
           "type": "intel",
           "base_weight": 10,
+          "repeatable": true,
           "target_unit": {
-            "team": 1
+            "team": 1,
+            "has_tag": "fatigued",
+            "not_tag": "fatigued_reported"
           },
-          "text": "{unit} has been deployed for {week} weeks",
+          "text": "{commander} has had {his} men out for {weeks} weeks, they are fatigued and struggling to continue operating.",
           "actions": [
             {
               "type": "tag",
-              "tag": "inspected"
+              "tag": "fatigued_reported"
             }
           ]
         },
@@ -214,7 +217,7 @@
           "requires": [
             "snowing"
           ],
-          "text": "A blizzard has smothered the land, casting a thick white mist completely removing any visability. All sources of water have frozen over, crossing over them although possible, will be precarious."
+          "text": "A blizzard has smothered the land, casting a thick white mist completely removing any visibility. All sources of water have frozen over, crossing over them although possible, will be precarious."
         }
       ]
     },
@@ -224,13 +227,17 @@
           "id": "decision_create_boi",
           "type": "decision",
           "base_weight": 1,
-          "text": "A curt and prompt man in a full suit enters the room. He is a civil servant and with a dry expression, he offers his gratitude for your work. The man proposes a solution to our intel gathering operations; with the right resources and man power he can exponentially increase the quality and quantity of our intel.",
+          "requires": [
+            "!max_offices"
+          ],
+          "text": "A curt and prompt man in a full suit enters the room. He is a civil servant and with a dry expression, he offers his gratitude for your work. The man proposes a solution to our intel gathering operations; with the right resources and manpower he can exponentially increase the quality and quantity of our intel.",
           "choices": [
             {
               "label": "Inaugurate the Bureau of Intelligence",
               "cost": 1000,
               "flags": [
-                "BOI"
+                "BOI",
+                "office"
               ]
             },
             {
@@ -261,7 +268,7 @@
           "requires": [
             "BOI"
           ],
-          "text": "One of our assets has temporarily inserted themselves into an enemy infantry division, correspondance is brief but likely highly accurate.",
+          "text": "One of our assets has temporarily inserted themselves into an enemy infantry division, correspondence is brief but likely highly accurate.",
           "actions": [
             {
               "type": "intel_marker",
@@ -279,20 +286,17 @@
           "id": "decision_create_cac",
           "type": "decision",
           "base_weight": 1,
-          "text": "A loud and jovious young lady enters your room in oil splattered overalls and excitedly offers her hand in greeting. She speaks of a new invention that can take humanity to the skies and proposes that, with a substantial investement, herself and her engineers can modify and improve them to aid in the triumphant victory of Savillia!",
+          "requires": [
+            "!max_offices"
+          ],
+          "text": "A loud and jovial young lady enters your room in oil splattered overalls and excitedly offers her hand in greeting. She speaks of a new invention that can take humanity to the skies and proposes that, with a substantial investment, herself and her engineers can modify and improve them to aid in the triumphant victory of Savillia!",
           "choices": [
             {
-              "label": "Inaugurate the Centre of Aviation Control ",
+              "label": "Inaugurate the Centre of Aviation Control",
               "cost": 1000,
-              "actions": [
-                {
-                  "type": "modify_unit",
-                  "target": "player_capital",
-                  "resources": 1000
-                }
-              ],
               "flags": [
-                "CAC"
+                "CAC",
+                "office"
               ]
             },
             {
@@ -312,6 +316,32 @@
             {
               "type": "intel_marker",
               "inaccuracy": 0
+            }
+          ]
+        }
+      ]
+    },
+    "Joint Armoured Research Office": {
+      "cards": [
+        {
+          "id": "decision_create_jaro",
+          "type": "decision",
+          "base_weight": 1,
+          "requires": [
+            "!max_offices"
+          ],
+          "text": "Stood outside of your war room is a short built man measuring the door frame, he is absorbed in his task only looking up once you are a few steps away. He mutters a passing criticism of the craftsmanship as he gets up to greet you and he begins to explain his business. He heads the building of the logistics trucks and explains how his team have been under utilised. With a substantial investment he can engineer new marvels of war, machines that will defeat Rhineland by their technical superiority.",
+          "choices": [
+            {
+              "label": "Inaugurate the Joint Armoured Research Office",
+              "cost": 1000,
+              "flags": [
+                "JARO",
+                "office"
+              ]
+            },
+            {
+              "label": "Decline the man's offer"
             }
           ]
         }

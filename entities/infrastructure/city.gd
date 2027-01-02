@@ -55,7 +55,7 @@ func check_capture(grid) -> void:
 
 	var player_adjacent := false
 	var enemy_adjacent := false
-	for adj in HexUtils.utils.axial_neighbours(my_hex):
+	for adj in grid.get_neighbours(my_hex):
 		if not grid.is_crossable(my_hex, adj):
 			continue
 		var adj_piece = grid.get_piece(adj)
@@ -80,7 +80,7 @@ func is_sieged(grid) -> bool:
 	var my_hex = get_hex()
 	if my_hex == null:
 		return false
-	for adj in HexUtils.utils.axial_neighbours(my_hex):
+	for adj in grid.get_neighbours(my_hex):
 		if not grid.is_crossable(my_hex, adj):
 			continue
 		var adj_piece = grid.get_piece(adj)

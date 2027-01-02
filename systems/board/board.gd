@@ -17,6 +17,7 @@ const UNIT_FILTERS := [
 ]
 const CITY = preload("res://entities/infrastructure/city.tscn")
 const LOGISTICS_RAID_BONUS := 20
+const FATIGUED_WEEKS := 10
 const DEFAULT_UNIT_NAMES := ["Adam", "Baker", "Charlie", "David", "Edward", "Frank", "George", "Henry", "Ida", "John", "King", "Lincoln"]
 
 # Board state
@@ -70,8 +71,8 @@ func generate_capitals() -> void:
 	spawn_unit({ "unit": "infantry", "team": 2, "near": "enemy_capital" })
 
 # Finds the closest empty passable hex around a starting hex
-func _free_hex_near(center: Vector2i):
-	for candidate in HexUtils.utils.axial_radius(center, grid.radius):
+func _free_hex_near(centre: Vector2i):
+	for candidate in HexUtils.utils.axial_radius(centre, grid.radius):
 		if grid.Grid.has(candidate) and grid.is_passable(candidate) and grid.get_piece(candidate) == null:
 			return candidate
 	return null
@@ -81,15 +82,15 @@ func _find_anchor_hex(ref, anchor_unit = null):
 	var key := str(ref)
 	if key == "active_unit" and is_instance_valid(anchor_unit):
 		return anchor_unit.get_hex()
-	if key == "player_capital" and is_instance_valid(player_capital):
+	if key == "player_capital" and player_capital != null:
 		return player_capital.get_hex()
-	if key == "enemy_capital" and is_instance_valid(enemy_capital):
+	if key == "enemy_capital" and enemy_capital != null:
 		return enemy_capital.get_hex()
 	var tagged_hex = grid.find_hex_by_tag(key)
 	if tagged_hex != null:
 		return tagged_hex
 	for city in cities:
-		if is_instance_valid(city) and (city.name == key or city.unit_name == key):
+		if city.name == key or city.unit_name == key:
 			return city.get_hex()
 	return null
 
@@ -158,7 +159,7 @@ func spawn_unit(unit_data: Dictionary):
 func find_matching_units(filter: Dictionary) -> Array:
 	var matches: Array = []
 	for unit in units:
-		if not is_instance_valid(unit) or unit.get_hex() == null:
+		if unit.get_hex() == null:
 			continue
 		if unit_matches_filter(unit, filter):
 			matches.append(unit)
@@ -166,7 +167,7 @@ func find_matching_units(filter: Dictionary) -> Array:
 
 # Checks if a single unit matches a filter dictionary (default_team = 0 skips team check unless specified)
 func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> bool:
-	if not is_instance_valid(unit) or unit.get_hex() == null:
+	if unit == null or unit.get_hex() == null:
 		return false
 
 	for key in filter:
@@ -211,7 +212,7 @@ func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> boo
 	if not needs_piece_check and not needs_terrain_check and not needs_hex_tag_check:
 		return true
 
-	var neighbours: Array = HexUtils.utils.axial_neighbours(unit.get_hex())
+	var neighbours: Array[Vector2i] = grid.get_neighbours(unit.get_hex())
 
 	if needs_piece_check:
 		for wanted_label in filter["near_piece"]:
@@ -233,8 +234,6 @@ func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> boo
 				return false
 			var found := false
 			for adj in neighbours:
-				if not grid.Grid.has(adj):
-					continue
 				if label == "river" and grid.is_river_edge(unit_hex, adj):
 					found = true
 					break
@@ -262,7 +261,7 @@ func unit_matches_filter(unit, filter: Dictionary, default_team: int = 1) -> boo
 
 # Deducts a card choice cost from the player's capital without neutralising it
 func pay_cost(cost: int) -> void:
-	if cost <= 0 or not is_instance_valid(player_capital):
+	if cost <= 0 or player_capital == null:
 		return
 	player_capital.resource_comp.resources = maxi(0, player_capital.get_resources() - cost)
 
@@ -303,7 +302,7 @@ func modify_hex(action: Dictionary, anchor_unit = null):
 func _hidden_enemies(wanted_type: String = "") -> Array:
 	var hidden: Array = []
 	for unit in units:
-		if not is_instance_valid(unit) or unit.is_allied or unit.get_hex() == null:
+		if unit.is_allied or unit.get_hex() == null:
 			continue
 		if fog_of_war != null and fog_of_war.is_hex_visible(unit.get_hex()):
 			continue
@@ -384,7 +383,7 @@ func _piece_matches_label(piece, label: String) -> bool:
 func _die(dead_piece) -> void:
 	# Clear any combatant targeting this dead piece
 	for unit in units:
-		if is_instance_valid(unit) and unit.attack_comp and unit.attack_comp.target == dead_piece:
+		if unit.attack_comp and unit.attack_comp.target == dead_piece:
 			unit.clear_attack_target()
 
 	var dead_hex = dead_piece.get_hex()
@@ -401,15 +400,48 @@ func _die(dead_piece) -> void:
 	# Delete node
 	dead_piece.queue_free()
 
+# Collects hexes of stationary movable units grouped by team for pathfinding
+func get_idle_unit_hexes() -> Dictionary:
+	var allied: Array[Vector2i] = []
+	var enemy: Array[Vector2i] = []
+	for unit in units:
+		if not unit.can_move():
+			continue
+		var unit_hex = unit.get_hex()
+		if unit_hex == null:
+			continue
+		var move_comp = unit.movement_comp
+		if move_comp.destination == null and move_comp.path.is_empty():
+			if unit.is_allied:
+				allied.append(unit_hex)
+			else:
+				enemy.append(unit_hex)
+	return { "allied": allied, "enemy": enemy, "all": allied + enemy }
+
+func _has_adjacent_hostile(unit) -> bool:
+	var unit_hex = unit.get_hex()
+	if unit_hex == null:
+		return false
+	for adj in grid.get_neighbours(unit_hex):
+		var adj_piece = grid.get_piece(adj)
+		if adj_piece != null and adj_piece.is_allied != unit.is_allied and not (adj_piece is City and adj_piece.is_neutral):
+			return true
+	return false
+
 # Resolves all combat simultaneously
 func resolve_all_combat() -> void:
 	# If a hostile unit blocks a moving combatant's next step, stop and fight instead of stalling
+	var idle_hexes: Dictionary = {}
 	for unit in units:
-		if not is_instance_valid(unit) or not unit.is_combatant or not unit.can_move() or unit.attack_comp == null:
+		if not unit.is_combatant or not unit.can_move() or unit.attack_comp == null:
 			continue
 		if unit.attack_comp.has_blind_order() or unit.attack_comp.target != null:
 			continue
-		var next_hex = unit.movement_comp.get_next_step(grid, units)
+		if not _has_adjacent_hostile(unit):
+			continue
+		if idle_hexes.is_empty():
+			idle_hexes = get_idle_unit_hexes()
+		var next_hex = unit.movement_comp.get_next_step(grid, idle_hexes)
 		if next_hex == null:
 			continue
 		var blocker = grid.get_piece(next_hex)
@@ -422,7 +454,7 @@ func resolve_all_combat() -> void:
 
 	# Get all attack targets
 	for unit in units:
-		if not is_instance_valid(unit) or not unit.is_combatant or unit.attack_comp == null:
+		if not unit.is_combatant or unit.attack_comp == null:
 			continue
 		if unit.attack_comp.has_blind_order():
 			var fire_hex = unit.attack_comp.consume_blind_order()
@@ -439,10 +471,7 @@ func resolve_all_combat() -> void:
 	for shot in shots:
 		var attacker = shot["attacker"]
 		var victim = shot["target"]
-		if not is_instance_valid(attacker):
-			continue
-		var target_valid: bool = victim != null and is_instance_valid(victim)
-		if attacker.attack(victim if target_valid else null):
+		if attacker.attack(victim):
 			if victim is City:
 				victim.set_neutral()
 			elif not (victim in to_die):
@@ -454,28 +483,31 @@ func resolve_all_combat() -> void:
 
 	# Remove dead units
 	for unit in units:
-		if is_instance_valid(unit) and unit.get_resources() <= 0 and not (unit in to_die):
+		if unit.get_resources() <= 0 and not (unit in to_die):
 			to_die.append(unit)
 	for raider in raiders:
-		if is_instance_valid(raider) and not (raider in to_die):
+		if not (raider in to_die):
 			raider.restore(LOGISTICS_RAID_BONUS)
 	for dead_piece in to_die:
-		if is_instance_valid(dead_piece):
-			_die(dead_piece)
+		_die(dead_piece)
 
 	check_city_captures()
 
 # Checks all cities at 0 resources for uncontested adjacent capture
 func check_city_captures() -> void:
 	for city in cities:
-		if is_instance_valid(city):
-			city.check_capture(grid)
+		city.check_capture(grid)
 
-# Weekly resource drain
-func deplete_units() -> void:
+# Weekly unit tick: drain supplies, remove starved units, age, apply fatigue, and unfreeze
+func tick_units() -> void:
 	for unit in units.duplicate():
-		if is_instance_valid(unit) and unit.auto_deplete():
+		if unit.auto_deplete():
 			_die(unit)
+			continue
+		unit.weeks += 1
+		if unit.weeks > FATIGUED_WEEKS:
+			unit.add_tag("fatigued")
+		unit.unfreeze()
 
 # Transfers resources from the higher-tier supplier to the lower-tier ally
 func supply(piece_a, piece_b) -> void:
@@ -489,20 +521,15 @@ func supply(piece_a, piece_b) -> void:
 	elif piece_b.can_supply() and piece_b.supply_tier > piece_a.supply_tier:
 		piece_b.supply_target(piece_a)
 
-# Resets the frozen state on every active unit
-func unfreeze_all() -> void:
-	for unit in units:
-		if is_instance_valid(unit):
-			unit.unfreeze()
-
 # Resolves all queued unit movement together
 func resolve_all_movement() -> void:
 	# Collects every unfrozen unit's desired next hex for this turn
+	var idle_hexes := get_idle_unit_hexes()
 	var wants: Dictionary = {}   # unit -> Vector2i
 	for unit in units:
-		if not is_instance_valid(unit) or not unit.can_move() or unit.is_frozen:
+		if not unit.can_move() or unit.is_frozen:
 			continue
-		var next_hex = unit.movement_comp.get_next_step(grid, units)
+		var next_hex = unit.movement_comp.get_next_step(grid, idle_hexes)
 		if next_hex == null:
 			continue
 		# A manual path can lead over a bridge that has since been broken

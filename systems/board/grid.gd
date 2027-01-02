@@ -3,8 +3,8 @@ extends Node2D
 const MOUNTAIN_TEX := preload("res://assets/mountain.png")
 const BRIDGE_TEX := preload("res://assets/bridge.png")
 
-const RIVER_COLOR := Color(0.21, 0.54, 0.86)
-const BROKEN_BRIDGE_COLOR := Color(0.80, 0.21, 0.21)
+const RIVER_COLOUR := Color(0.21, 0.54, 0.86)
+const BROKEN_BRIDGE_COLOUR := Color(0.80, 0.21, 0.21)
 const RIVER_WIDTH := 0.20 # Fraction of hex_size
 
 const TERRAIN_TYPES := ["plain", "mountain"]
@@ -22,6 +22,9 @@ var selected
 var last_hover_hex = null
 var cursor_hex: Vector2i = Vector2i.ZERO
 var using_controller: bool = false
+var hex_positions: Dictionary = {}   # Vector2i -> Vector2
+var hex_neighbours: Dictionary = {}  # Vector2i -> Array[Vector2i] (in-bounds only)
+var hex_corner_offsets: PackedVector2Array = PackedVector2Array()
 # A*
 var astar = AStar2D.new()
 var hex_to_id = {}
@@ -31,7 +34,13 @@ var next_id = 0
 func _ready():
 	base_layer.show_behind_parent = true
 	hex_size = base_layer.tile_set.tile_size.y * 0.5
+	_build_hex_corner_offsets()
 	_make_grid_axial()
+
+func _build_hex_corner_offsets() -> void:
+	hex_corner_offsets.clear()
+	for corner in range(6):
+		hex_corner_offsets.append(Vector2.from_angle(deg_to_rad(60 * corner - 30)) * hex_size)
 
 func _make_grid_axial():
 	var grid_list = HexUtils.utils.cube_spiral(Vector3i(0,0,0), radius)
@@ -39,26 +48,31 @@ func _make_grid_axial():
 	for cube_hex in grid_list:
 		var oddr = HexUtils.utils.axial_to_oddr(cube_hex)
 		var hex = Vector2i(cube_hex.x, cube_hex.y)
+		var hex_pos: Vector2 = base_layer.map_to_local(oddr)
 
 		Grid[hex] = {
 			"Piece": null,
 			"tags": [],
 			"terrain": "plain"
 		}
+		hex_positions[hex] = hex_pos
 		base_layer.set_cell(oddr, 0, Vector2i(0,0), 0)
 
 		# A*
 		hex_to_id[hex] = next_id
 		id_to_hex[next_id] = hex
-		astar.add_point(next_id, base_layer.map_to_local(oddr))
+		astar.add_point(next_id, hex_pos)
 		next_id += 1
 
-	# Connect neighbours
-	for hex_i in Grid:
-		var id = hex_to_id[hex_i]
-		for adj in HexUtils.utils.axial_neighbours(hex_i):
+	# Connect neighbours and cache in-bounds adjacency
+	for hex_coord in Grid:
+		var id = hex_to_id[hex_coord]
+		var valid_neighbours: Array[Vector2i] = []
+		for adj in HexUtils.utils.axial_neighbours(hex_coord):
 			if Grid.has(adj):
+				valid_neighbours.append(adj)
 				astar.connect_points(id, hex_to_id[adj], false)
+		hex_neighbours[hex_coord] = valid_neighbours
 
 func _update_grid(hex, disable=true):
 	var id = hex_to_id[hex]
@@ -180,7 +194,7 @@ func repair_bridge(hex_a: Vector2i, hex_b: Vector2i) -> bool:
 # Cuts a meandering river west-to-east across the middle of the map
 func generate_river() -> void:
 	_clear_terrain()
-	# Pick a cut row per column so the river meanders near the center without reaching the capitals
+	# Pick a cut row per column so the river meanders near the centre without reaching the capitals
 	var max_offset: int = maxi(0, radius - 3)
 	var cut_row: Dictionary = {}
 	var row := randi_range(-max_offset, max_offset)
@@ -193,9 +207,7 @@ func generate_river() -> void:
 		var oddr: Vector2i = HexUtils.utils.axial_to_oddr(hex)
 		if oddr.y > cut_row[oddr.x]:
 			continue
-		for nb in HexUtils.utils.axial_neighbours(hex):
-			if not Grid.has(nb):
-				continue
+		for nb in get_neighbours(hex):
 			var nb_oddr: Vector2i = HexUtils.utils.axial_to_oddr(nb)
 			if nb_oddr.y > cut_row[nb_oddr.x]:
 				rivers[edge_key(hex, nb)] = { "a": hex, "b": nb, "crossing": "river" }
@@ -260,7 +272,7 @@ func generate_mountains(capital_hexes: Array, city_hexes: Array, occupied: Array
 	var protected: Dictionary = {}
 	for protected_hex in city_hexes + capital_hexes:
 		protected[protected_hex] = true
-		for nb in HexUtils.utils.axial_neighbours(protected_hex):
+		for nb in get_neighbours(protected_hex):
 			protected[nb] = true
 	for protected_hex in occupied + _bridge_endpoint_hexes():
 		protected[protected_hex] = true
@@ -343,7 +355,24 @@ func _capitals_connected(capital_hexes: Array) -> bool:
 
 # Returns the world pixel position for an axial hex
 func get_hex_pos(hex: Vector2i) -> Vector2:
+	if hex_positions.has(hex):
+		return hex_positions[hex]
 	return base_layer.map_to_local(HexUtils.utils.axial_to_oddr(hex))
+
+# Returns the cached in-bounds neighbours for an axial hex
+func get_neighbours(hex: Vector2i) -> Array[Vector2i]:
+	if hex_neighbours.has(hex):
+		return hex_neighbours[hex]
+	return []
+
+# Returns the 6 world-space corner vertices for an axial hex
+func get_hex_corners(hex: Vector2i) -> PackedVector2Array:
+	var centre: Vector2 = get_hex_pos(hex)
+	var corners := PackedVector2Array()
+	corners.resize(6)
+	for corner in range(6):
+		corners[corner] = centre + hex_corner_offsets[corner]
+	return corners
 
 func get_hex_path(start_hex: Vector2i, end_hex: Vector2i) -> PackedVector2Array:
 	if not hex_to_id.has(start_hex) or not hex_to_id.has(end_hex):
@@ -361,6 +390,8 @@ func get_map_path(start_hex: Vector2i, end_hex: Vector2i, temp_blocked: Array = 
 	# Temporarily disable any extra hexes (e.g. idle units we want to route around)
 	var disabled_here: Array[int] = []
 	for hex in temp_blocked:
+		if hex == start_hex or hex == end_hex:
+			continue
 		if hex_to_id.has(hex):
 			var id = hex_to_id[hex]
 			if not astar.is_point_disabled(id):
@@ -407,10 +438,10 @@ func _draw_rivers() -> void:
 		var edge_end := midpoint + half_edge
 
 		if edge["crossing"] == "broken_bridge":
-			draw_line(edge_start, edge_end, BROKEN_BRIDGE_COLOR, 0.14 * hex_size)
+			draw_line(edge_start, edge_end, BROKEN_BRIDGE_COLOUR, 0.14 * hex_size)
 			continue
 
-		draw_line(edge_start, edge_end, RIVER_COLOR, river_width)
+		draw_line(edge_start, edge_end, RIVER_COLOUR, river_width)
 		if edge["crossing"] == "bridge":
 			draw_set_transform(midpoint, (pos_b - pos_a).angle(), Vector2.ONE)
 			draw_texture_rect(BRIDGE_TEX, Rect2(-bridge_size * 0.5, bridge_size), false)
@@ -419,17 +450,21 @@ func _draw_rivers() -> void:
 # Removes the previous highlighted hexes the mouse went over
 func _erase_highlight(highlight_cells):
 	for cell in highlight_cells:
-		select_layer.erase_cell(cell)
+		if cell != selected:
+			select_layer.erase_cell(cell)
 	return []
 
 func select_cell(oddr_hex):
 	deselect()
 	selected = oddr_hex
+	if selected != null:
+		select_layer.set_cell(selected, 2, Vector2i(0,0), 0)
 
 func deselect():
 	if selected != null:
 		select_layer.erase_cell(selected)
 		selected = null
+		last_hover_hex = null
 
 # Moves the cursor to an adjacent hex best matching thumbstick direction
 func step_cursor(direction: Vector2) -> bool:
@@ -464,8 +499,6 @@ func _process(_delta):
 		# Sets a hex to be highlighted
 		if Grid.has(cursor_hex):
 			var oddr_hex = HexUtils.utils.axial_to_oddr(cursor_hex)
-			select_layer.set_cell(oddr_hex, 1, Vector2i(0,0), 0)
-			highlights.append(oddr_hex)
-
-	if selected != null:
-		select_layer.set_cell(selected, 2, Vector2i(0,0), 0)
+			if oddr_hex != selected:
+				select_layer.set_cell(oddr_hex, 1, Vector2i(0,0), 0)
+				highlights.append(oddr_hex)

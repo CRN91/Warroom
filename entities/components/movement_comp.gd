@@ -14,7 +14,7 @@ func _valid_cell(check_cell, grid) -> bool:
 	if not grid.Grid.has(check_cell) or not grid.is_passable(check_cell):
 		return false
 	if piece.hex != null:
-		if not (check_cell in HexUtils.utils.axial_neighbours(piece.hex)):
+		if not (check_cell in grid.get_neighbours(piece.hex)):
 			return false
 		if not grid.is_crossable(piece.hex, check_cell):
 			return false
@@ -56,7 +56,7 @@ func clear_movement() -> void:
 	path.clear()
 
 # Returns the next adjacent hex this unit wants to move into (or null if idle)
-func get_next_step(grid, board_units: Array = []):
+func get_next_step(grid, idle_hexes: Dictionary = {}):
 	if piece.hex == null:
 		return null
 	# Manual mode: follow exact waypoints without routing around other units
@@ -65,31 +65,28 @@ func get_next_step(grid, board_units: Array = []):
 	if destination == null or piece.hex == destination:
 		return null
 
-	# Auto mode: route toward destination (avoiding idle units)
-	var astar_path = _route_to_destination(grid, board_units)
+	# Auto move towards destination 
+	var astar_path = _route_to_destination(grid, idle_hexes)
 	return astar_path[1] if astar_path.size() > 1 else null
 
 # Auto mode helper: routes around idle allies while letting convoys follow moving allies
-func _route_to_destination(grid, board_units: Array = []) -> Array[Vector2i]:
-	var idle_units: Array = []
-	for unit in board_units:
-		if not is_instance_valid(unit) or unit == piece or not unit.can_move():
-			continue
-		if unit.is_allied != piece.is_allied:
-			continue
-		var unit_hex = unit.get_hex()
-		if unit_hex == null or unit_hex == destination:
-			continue
-		var m_comp = unit.movement_comp
-		if m_comp.destination == null and m_comp.path.size() == 0:
-			idle_units.append(unit_hex)
+func _route_to_destination(grid, idle_hexes: Dictionary = {}) -> Array[Vector2i]:
+	var blocked: Array = []
+	if not idle_hexes.is_empty():
+		if piece.unit_type == "logistics":
+			blocked = idle_hexes.get("all", [])
+		elif piece.is_allied:
+			blocked = idle_hexes.get("allied", [])
+		else:
+			blocked = idle_hexes.get("enemy", [])
 
-	# Pass 1: route around parked units (moving units stay passable for convoys)
-	var astar_path = grid.get_map_path(piece.hex, destination, idle_units)
-	if astar_path.size() > 1:
-		return astar_path
+	# Route around stopped units
+	if not blocked.is_empty():
+		var astar_path = grid.get_map_path(piece.hex, destination, blocked)
+		if astar_path.size() > 1:
+			return astar_path
 
-	# Pass 2: if boxed in, fall back to routing through them (cities stay blocked)
+	# Direct route (no idle blockers or boxed in)
 	return grid.get_map_path(piece.hex, destination)
 
 # Updates manual path / auto destination progress after stepping onto reached_hex

@@ -3,6 +3,7 @@ class_name CardManager
 
 const DECK_PATH := "res://systems/card/deck.json"
 const TYPES = ["intel", "event", "decision"]
+const MAX_OFFICES := 3
 
 var pool: Dictionary = {}
 var mandatory_cards: Dictionary = {}
@@ -12,6 +13,7 @@ var discarded_cards: Dictionary = {} # card_id -> week drawn
 var world_flags: Dictionary = {}
 var board
 var current_week: int = 0
+var num_offices: int = 0
 var active_unit = null
 
 func setup(flags: Dictionary, game_board) -> void:
@@ -129,7 +131,8 @@ func next(week: int) -> Dictionary:
 	for card_id in candidates:
 		running += pool[card_id].get("base_weight", 0.0)
 		if roll <= running:
-			deck.erase(card_id)
+			if not bool(pool[card_id].get("repeatable", false)):
+				deck.erase(card_id)
 			discarded_cards[card_id] = current_week
 			active_unit = candidate_units.get(card_id, null)
 			var card: Dictionary = pool[card_id].duplicate(true)
@@ -283,18 +286,29 @@ func _resolve_action_unit(action: Dictionary):
 	if target_name == "active_unit":
 		return active_unit if is_instance_valid(active_unit) else null
 	if target_name == "player_capital":
-		return board.player_capital if is_instance_valid(board.player_capital) else null
+		return board.player_capital
 	if target_name == "enemy_capital":
-		return board.enemy_capital if is_instance_valid(board.enemy_capital) else null
+		return board.enemy_capital
 
 	for unit in board.units:
-		if is_instance_valid(unit) and (unit.unit_name == target_name or unit.name == target_name):
+		if unit.unit_name == target_name or unit.name == target_name:
 			return unit
 	return null
 					
 func _resolve_flags(flags: Array) -> void:
 	for flag in flags:
 		var flag_name := str(flag)
+		if flag_name == "office":
+			if num_offices < MAX_OFFICES:
+				num_offices += 1
+				if num_offices >= MAX_OFFICES:
+					world_flags["max_offices"] = current_week
+			continue
+		if flag_name == "!office":
+			num_offices = maxi(0, num_offices - 1)
+			if num_offices < MAX_OFFICES:
+				world_flags.erase("max_offices")
+			continue
 		if flag_name.begins_with("!"):
 			world_flags.erase(flag_name.substr(1))
 		else:

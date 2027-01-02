@@ -58,7 +58,7 @@ func get_territory_percent(side: int) -> int:
 func _claimed_hexes(is_allied: bool) -> Dictionary:
 	var claimed: Dictionary = {}
 	for piece in board.cities + board.units:
-		if not is_instance_valid(piece) or piece.is_allied != is_allied or piece.get_hex() == null:
+		if piece.is_allied != is_allied or piece.get_hex() == null:
 			continue
 		if piece is City and piece.is_neutral:
 			continue
@@ -66,8 +66,8 @@ func _claimed_hexes(is_allied: bool) -> Dictionary:
 			continue
 		var hex: Vector2i = piece.get_hex()
 		claimed[hex] = true
-		for adj in HexUtils.utils.axial_neighbours(hex):
-			if grid.Grid.has(adj) and not grid.is_river_edge(hex, adj):
+		for adj in grid.get_neighbours(hex):
+			if not grid.is_river_edge(hex, adj):
 				claimed[adj] = true
 	return claimed
 
@@ -88,7 +88,7 @@ func _get_patch(start: Vector2i, seen: Dictionary) -> Array:
 	seen[start] = true
 	var index := 0
 	while index < patch.size():
-		for adj in HexUtils.utils.axial_neighbours(patch[index]):
+		for adj in grid.get_neighbours(patch[index]):
 			if not seen.has(adj) and owners.get(adj) == owners[start]:
 				seen[adj] = true
 				patch.append(adj)
@@ -102,24 +102,20 @@ func _has_piece_of(hex: Vector2i, side: int) -> bool:
 	return piece.is_allied == (side == PLAYER)
 
 func _draw() -> void:
+	var side_colours: Array[Color] = [neutral_colour, player_colour, enemy_colour]
 	for hex in owners:
-		var colour: Color = [neutral_colour, player_colour, enemy_colour][owners[hex]]
-		draw_colored_polygon(_hex_corners(hex), colour)
+		draw_colored_polygon(grid.get_hex_corners(hex), side_colours[owners[hex]])
 
 	# A line wherever control changes hands
+	var half_hex: float = grid.hex_size * 0.5
+	var border_stroke: float = border_width * grid.hex_size
 	for hex in owners:
-		for adj in HexUtils.utils.axial_neighbours(hex):
+		var centre: Vector2 = grid.get_hex_pos(hex)
+		var hex_owner: int = owners[hex]
+		for adj in grid.get_neighbours(hex):
 			# Each edge is shared by two hexes, so only draw it from one of them
-			if not owners.has(adj) or owners[adj] == owners[hex] or adj < hex:
+			if owners.get(adj) == hex_owner or adj < hex:
 				continue
-			var centre: Vector2 = grid.get_hex_pos(hex)
 			var to_adj: Vector2 = (grid.get_hex_pos(adj) - centre) * 0.5
-			var along: Vector2 = to_adj.normalized().orthogonal() * grid.hex_size * 0.5
-			draw_line(centre + to_adj + along, centre + to_adj - along, border_colour, border_width * grid.hex_size)
-
-func _hex_corners(hex: Vector2i) -> PackedVector2Array:
-	var centre: Vector2 = grid.get_hex_pos(hex)
-	var corners := PackedVector2Array()
-	for corner in range(6):
-		corners.append(centre + Vector2.from_angle(deg_to_rad(60 * corner - 30)) * grid.hex_size)
-	return corners
+			var along: Vector2 = to_adj.normalized().orthogonal() * half_hex
+			draw_line(centre + to_adj + along, centre + to_adj - along, border_colour, border_stroke)

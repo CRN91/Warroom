@@ -19,8 +19,9 @@ func _draw() -> void:
 	if board == null or grid == null:
 		return
 
+	var idle_hexes: Dictionary = {}
 	for unit in board.units:
-		if not is_instance_valid(unit) or not unit.is_allied or not unit.can_move() or unit.get_hex() == null:
+		if not unit.is_allied or not unit.can_move() or unit.get_hex() == null:
 			continue
 
 		var start_pos: Vector2 = grid.get_hex_pos(unit.get_hex())
@@ -35,7 +36,9 @@ func _draw() -> void:
 				continue
 
 		# 2. Queued movement (next step along manual path or auto destination)
-		var next_hex = unit.movement_comp.get_next_step(grid, board.units)
+		if unit.movement_comp.destination != null and idle_hexes.is_empty():
+			idle_hexes = board.get_idle_unit_hexes()
+		var next_hex = unit.movement_comp.get_next_step(grid, idle_hexes)
 		if next_hex != null:
 			_draw_move(start_pos, grid.get_hex_pos(next_hex))
 

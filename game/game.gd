@@ -6,7 +6,6 @@ extends Node2D
 @onready var grid = %Grid
 @onready var board: Board = $Board
 
-# MOVE LATER
 var world_flags := {}
 
 # UI
@@ -77,7 +76,7 @@ func _draw_card() -> void:
 	var card = card_manager.next(week)
 	if not card.is_empty():
 		var capital_resources := 0
-		if is_instance_valid(board.player_capital) and not board.player_capital.is_neutral:
+		if board.player_capital != null and not board.player_capital.is_neutral:
 			capital_resources = board.player_capital.get_resources()
 		card_ui.display_card(card, capital_resources)
 		var outcome_text := card_manager.resolve(card)
@@ -107,7 +106,7 @@ func _on_capital_captured(city: City) -> void:
 	var headline := "Your capital has fallen." if player_lost else "The enemy capital has been captured!"
 	var cities_held := 0
 	for board_city in board.cities:
-		if is_instance_valid(board_city) and board_city.is_allied and not board_city.is_neutral:
+		if board_city.is_allied and not board_city.is_neutral:
 			cities_held += 1
 	var territory_percent := territory_map.get_territory_percent(TerritoryMap.PLAYER)
 	game_over_screen.open(player_lost, week, headline, cities_held, territory_percent)
@@ -258,7 +257,7 @@ func _process(delta: float) -> void:
 func _get_player_divisions() -> Array:
 	var divisions: Array = []
 	for unit in board.units:
-		if is_instance_valid(unit) and unit.is_allied and unit.can_move() and unit.get_hex() != null:
+		if unit.is_allied and unit.can_move() and unit.get_hex() != null:
 			divisions.append(unit)
 	return divisions
 
@@ -442,7 +441,6 @@ func _clock_increment():
 	weekcounter.text = "WEEK "+str(week)
 	
 	# Resolve combat
-	board.unfreeze_all()
 	board.resolve_all_combat()
 
 	# Resolve movement
@@ -451,13 +449,13 @@ func _clock_increment():
 
 	# Auto-resupply between adjacent allied pieces (iterate pieces, not every hex)
 	for piece in board.cities + board.units:
-		if not is_instance_valid(piece) or not piece.can_supply() or piece.get_hex() == null:
+		if not piece.can_supply() or piece.get_hex() == null:
 			continue
 		if piece is City and piece.is_neutral:
 			continue
-		for adjacent in HexUtils.utils.axial_neighbours(piece.get_hex()):
+		for adjacent in grid.get_neighbours(piece.get_hex()):
 			var adj_piece = grid.get_piece(adjacent)
-			if adj_piece and is_instance_valid(adj_piece) and piece.is_allied == adj_piece.is_allied:
+			if adj_piece and piece.is_allied == adj_piece.is_allied:
 				board.supply(piece, adj_piece)
 
 	# Replenish cities unless neutral or besieged
@@ -465,12 +463,8 @@ func _clock_increment():
 		if not city.is_neutral and not city.is_sieged(grid):
 			city.resource_comp.clock_cycle()
 
-	# Deplete units and remove starved
-	board.deplete_units()
-	for unit in board.units:
-		if is_instance_valid(unit):
-			unit.weeks += 1
-	board.unfreeze_all()
+	# Deplete, age, fatigue, and unfreeze all units in one pass
+	board.tick_units()
 	
 	territory_map.update_territory()
 	if fog_of_war:

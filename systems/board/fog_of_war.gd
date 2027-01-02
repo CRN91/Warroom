@@ -62,20 +62,23 @@ func update_fog() -> void:
 	if not is_active():
 		visible_hexes.clear()
 		for unit in board.units:
-			if is_instance_valid(unit):
-				unit.visible = true
+			unit.visible = true
 		queue_redraw()
 		return
 
 	visible_hexes = _compute_visible_hexes()
 
-	# Hide enemy units outside allied vision and spawn last-known ghosts when spotted enemies vanish
+	# Hide enemy units outside allied vision, spawn last-known ghosts, and drop player locks into FOW
 	for unit in board.units:
-		if not is_instance_valid(unit):
-			continue
 		var unit_hex = unit.get_hex()
 		if unit.is_allied:
 			unit.visible = true
+			if unit.attack_comp != null:
+				var locked_target = unit.attack_comp.target
+				if locked_target != null and is_instance_valid(locked_target) and not (locked_target is City):
+					var target_hex = locked_target.get_hex()
+					if target_hex == null or not visible_hexes.has(target_hex):
+						unit.clear_attack_target()
 			continue
 
 		var unit_id: int = unit.get_instance_id()
@@ -101,15 +104,6 @@ func update_fog() -> void:
 		if visible_hexes.has(ghost_hex):
 			ghosts.erase(ghost_hex)
 
-	# Player attack locks dropped when enemy is in FOW
-	for unit in board.units:
-		if not is_instance_valid(unit) or not unit.is_allied or unit.attack_comp == null:
-			continue
-		var locked_target = unit.attack_comp.target
-		if locked_target != null and is_instance_valid(locked_target) and not (locked_target is City):
-			if not locked_target.visible:
-				unit.clear_attack_target()
-
 	queue_redraw()
 
 func _remove_ghost_for_unit(unit_id: int) -> void:
@@ -121,7 +115,7 @@ func _remove_ghost_for_unit(unit_id: int) -> void:
 func _compute_visible_hexes() -> Dictionary:
 	var seen: Dictionary = {}
 	for piece in board.units + board.cities:
-		if not is_instance_valid(piece) or not piece.is_allied or (piece is City and piece.is_neutral):
+		if not piece.is_allied or (piece is City and piece.is_neutral):
 			continue
 
 		# Hex piece is sitting on
@@ -143,7 +137,7 @@ func _draw() -> void:
 		return
 	for hex in grid.Grid:
 		if not visible_hexes.has(hex):
-			draw_colored_polygon(_hex_corners(hex), fog_colour)
+			draw_colored_polygon(grid.get_hex_corners(hex), fog_colour)
 
 	for ghost_hex in ghosts:
 		var ghost: Dictionary = ghosts[ghost_hex]
@@ -153,10 +147,3 @@ func _draw() -> void:
 		var alpha: float = clampf(ghost["turns_left"] * 0.1, 0.0, 1.0)
 		var pos: Vector2 = grid.get_hex_pos(ghost_hex) - texture.get_size() * 0.5
 		draw_texture(texture, pos, Color(1.0, 1.0, 1.0, alpha))
-
-func _hex_corners(hex: Vector2i) -> PackedVector2Array:
-	var centre: Vector2 = grid.get_hex_pos(hex)
-	var corners := PackedVector2Array()
-	for corner in range(6):
-		corners.append(centre + Vector2.from_angle(deg_to_rad(60 * corner - 30)) * grid.hex_size)
-	return corners
