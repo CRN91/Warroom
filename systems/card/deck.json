@@ -169,18 +169,6 @@
           "text": "{unit} made contact with enemy troops! {commander} says {his} men are trading fire."
         },
         {
-          "id": "intel_exact_sighting_dummy",
-          "type": "intel",
-          "base_weight": 50,
-          "text": "Recon Flight Report\n\nAerial photographs confirmed an enemy division's exact position behind the lines. Marked on the war table.",
-          "actions": [
-            {
-              "type": "intel_marker",
-              "inaccuracy": 0
-            }
-          ]
-        },
-        {
           "id": "intel_fuzzy_sighting_dummy",
           "type": "intel",
           "base_weight": 50,
@@ -249,6 +237,39 @@
               "label": "Decline the man's offer"
             }
           ]
+        },
+        {
+          "id": "intel_boi_01",
+          "type": "intel",
+          "base_weight": 1,
+          "requires": [
+            "BOI"
+          ],
+          "text": "Our assets have uncovered the location of an enemy division. Information is sparse and dated to the prior week but it is reliable.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "inaccuracy": 1,
+              "turns": 3
+            }
+          ]
+        },
+        {
+          "id": "intel_boi_02",
+          "type": "intel",
+          "base_weight": 1,
+          "requires": [
+            "BOI"
+          ],
+          "text": "One of our assets has temporarily inserted themselves into an enemy infantry division, correspondance is brief but likely highly accurate.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "inaccuracy": 0,
+              "unit_type": "infantry",
+              "turns": 3
+            }
+          ]
         }
       ]
     },
@@ -276,6 +297,21 @@
             },
             {
               "label": "Decline the lady's offer"
+            }
+          ]
+        },
+        {
+          "id": "intel_cac_01",
+          "type": "intel",
+          "base_weight": 50,
+          "requires": [
+            "CAC"
+          ],
+          "text": "The new planes have made their maiden voyage over the enemy's controlled territory and experienced zero resistance. Aerial photographs confirm a large troop build up in a region behind the enemy lines.",
+          "actions": [
+            {
+              "type": "intel_marker",
+              "inaccuracy": 0
             }
           ]
         }

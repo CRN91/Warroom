@@ -105,6 +105,10 @@ func next(week: int) -> Dictionary:
 		if not _check_requires(card.get("requires", [])):
 			continue
 
+		# Skip real intel_marker cards if no matching hidden enemy exists to report
+		if not _has_valid_intel_targets(card):
+			continue
+
 		# Filter by 'target_unit'
 		if card.has("target_unit"):
 			var matches: Array = board.find_matching_units(card["target_unit"])
@@ -141,6 +145,13 @@ func _check_requires(requires: Array) -> bool:
 	for flag in requires:
 		if not _check_flag(flag):
 			return false
+	return true
+
+func _has_valid_intel_targets(card: Dictionary) -> bool:
+	for action in card.get("actions", []):
+		if action is Dictionary and action.get("type", "") == "intel_marker" and not bool(action.get("fake", false)):
+			if not board.has_hidden_enemy(str(action.get("unit_type", ""))):
+				return false
 	return true
 
 func _check_flag(requirement: String) -> bool:

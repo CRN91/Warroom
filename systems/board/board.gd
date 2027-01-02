@@ -299,6 +299,22 @@ func modify_hex(action: Dictionary, anchor_unit = null):
 		grid.remove_hex_tag(target_hex, str(action["remove_tag"]))
 	return target_hex
 
+# Returns all enemy units currently hidden in fog (optionally filtered by unit_type)
+func _hidden_enemies(wanted_type: String = "") -> Array:
+	var hidden: Array = []
+	for unit in units:
+		if not is_instance_valid(unit) or unit.is_allied or unit.get_hex() == null:
+			continue
+		if fog_of_war != null and fog_of_war.is_hex_visible(unit.get_hex()):
+			continue
+		if wanted_type != "" and unit.get_unit_type() != wanted_type:
+			continue
+		hidden.append(unit)
+	return hidden
+
+func has_hidden_enemy(wanted_type: String = "") -> bool:
+	return not _hidden_enemies(wanted_type).is_empty()
+
 # Places a translucent intel ghost on a fogged hex (real hidden enemy, fuzzy nearby hex, or fake decoy)
 func place_intel_marker(action: Dictionary) -> bool:
 	if fog_of_war == null:
@@ -316,16 +332,7 @@ func place_intel_marker(action: Dictionary) -> bool:
 			return false
 		return fog_of_war.add_intel_ghost(fogged_hexes.pick_random(), wanted_type if wanted_type != "" else "infantry", turns)
 
-	var hidden_enemies: Array = []
-	for unit in units:
-		if not is_instance_valid(unit) or unit.is_allied or unit.get_hex() == null:
-			continue
-		if fog_of_war.is_hex_visible(unit.get_hex()):
-			continue
-		if wanted_type != "" and unit.get_unit_type() != wanted_type:
-			continue
-		hidden_enemies.append(unit)
-
+	var hidden_enemies := _hidden_enemies(wanted_type)
 	if hidden_enemies.is_empty():
 		return false
 
